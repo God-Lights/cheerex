@@ -63,6 +63,17 @@ describe('관리자', () => {
     expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM players').first()).toEqual(before);
   });
 
+  it('전 구단과 현 구단을 각자의 색으로 나눠 보여주고, 기타는 직접 입력한 이름을 쓴다', async () => {
+    const admin = login('admin-id');
+    const res = await register(admin, photo(), { from_team: '삼성 라이온즈', to_team: '__other', to_team_other: '요미우리 자이언츠' });
+    expect(res.status).toBe(201);
+    const html = await (await call((await res.json<{ redirect: string }>()).redirect)).text();
+    expect(html).toMatch(/team team-samsung"><small>전 구단<\/small><b>삼성 라이온즈/);
+    expect(html).toMatch(/team team-other"><small>현 구단<\/small><b>요미우리 자이언츠/);
+    expect((await register(admin, photo(), { to_team: '__other' })).status).toBe(400);
+    expect((await register(admin, photo(), { to_team: '' })).status).toBe(400);
+  });
+
   it('등록되지 않은 사진 키는 내보내지 않는다', async () => {
     await env.PHOTOS.put('orphan.png', PNG);
     expect((await call('/photos/orphan.png')).status).toBe(404);

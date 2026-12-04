@@ -3,6 +3,7 @@ import { COMMENTS_PER_USER } from '../db';
 import { BODY_MAX } from '../filter';
 import { dDay, isOpen, kstDate } from '../period';
 import { Panel, Tabs } from './layout';
+import { Teams } from './teams';
 
 type Viewer = { id: string; admin: boolean; recommended: Set<number> } | null;
 
@@ -82,14 +83,9 @@ export function Paper(props: {
         <div>
           <span class="badge">{open ? dDay(t.closes_at) : '보관됨'}</span>
           <h1>{p.name}</h1>
-          <p class="move">
-            <span>{t.from_team}</span>
-            <span>
-              → <b>{t.to_team}</b>
-            </span>
-          </p>
           <p class="period">{open ? `${kstDate(t.closes_at)}까지 응원할 수 있어요` : `${kstDate(t.closes_at)}에 마감했어요`}</p>
         </div>
+        <Teams from={t.from_team} to={t.to_team} />
       </section>
       <details class="info">
         <summary>선수 정보</summary>

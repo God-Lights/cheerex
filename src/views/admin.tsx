@@ -1,4 +1,5 @@
 import type { Card, Player, ReportedComment, Transfer } from '../db';
+import { findTeam, OTHER_TEAM, TEAMS } from '../teams';
 import { Panel, Tabs } from './layout';
 
 export const TRANSFER_TYPES = ['FA', '트레이드', '방출 후 입단', '해외 진출', '복귀', '기타'];
@@ -42,15 +43,38 @@ export function PlayerFields({ player: p }: { player?: Player }) {
   );
 }
 
+function TeamSelect({ name, label, value = '' }: { name: string; label: string; value?: string }) {
+  const team = findTeam(value);
+  const other = value !== '' && !team;
+  return (
+    <div class="team-field">
+      <label>
+        {label}
+        <select name={name} required>
+          <option value="">구단 선택</option>
+          {TEAMS.map((t) => (
+            <option value={t.name} selected={team?.id === t.id}>
+              {t.name}
+            </option>
+          ))}
+          <option value={OTHER_TEAM} selected={other}>
+            기타 (직접 입력)
+          </option>
+        </select>
+      </label>
+      <label class="team-other-input">
+        {label} 이름 직접 입력
+        <input name={`${name}_other`} maxlength={40} value={other ? value : ''} />
+      </label>
+    </div>
+  );
+}
+
 export function TransferFields({ transfer: t }: { transfer?: Transfer }) {
   return (
     <>
-      <label>
-        이전 팀 <input name="from_team" required maxlength={40} value={t?.from_team} />
-      </label>
-      <label>
-        새 팀 <input name="to_team" required maxlength={40} value={t?.to_team} />
-      </label>
+      <TeamSelect name="from_team" label="전 구단" value={t?.from_team} />
+      <TeamSelect name="to_team" label="현 구단" value={t?.to_team} />
       <label>
         이적 유형
         <select name="type">

@@ -4,6 +4,7 @@ import { isAdmin, loginUrl } from '../auth';
 import type { Card } from '../db';
 import type { AppEnv } from '../env';
 import { dDay, isOpen, kstDate } from '../period';
+import { Teams } from './teams';
 
 const isCurrent = (path: string, href: string) => (href === '/' ? path === '/' : path.startsWith(href));
 
@@ -76,12 +77,7 @@ export function Cards({ cards, empty }: { cards: Card[]; empty: string }) {
               <span class="badge">{isOpen(card.closes_at) ? dDay(card.closes_at) : '보관'}</span>
             </div>
             <strong>{card.name}</strong>
-            <span class="move">
-              <span>{card.from_team}</span>
-              <span>
-                → <b>{card.to_team}</b>
-              </span>
-            </span>
+            <Teams from={card.from_team} to={card.to_team} />
             <small>
               {isOpen(card.closes_at) ? `응원 ${card.messages}개` : `${kstDate(card.closes_at)} 마감, 응원 ${card.messages}개`}
             </small>

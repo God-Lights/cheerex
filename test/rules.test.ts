@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { blockReason } from '../src/filter';
 import { closesAt } from '../src/period';
+import { TEAMS, teamClass } from '../src/teams';
 
 describe('응원 기간', () => {
   const kst = (s: string) => Date.parse(`${s}T23:59:59.999+09:00`);
@@ -43,4 +44,13 @@ describe('글 필터', () => {
     '여기가 시발점이야',
     '가는 거 보지 못해서 아쉬워',
   ])('허용: %s', (t) => expect(blockReason(t)).toBeNull());
+});
+
+describe('구단 색', () => {
+  it('10개 구단은 이름과 줄임말로 찾고, 해외 구단은 섞지 않는다', () => {
+    expect(TEAMS).toHaveLength(10);
+    expect(teamClass('KT 위즈')).toBe('team-kt');
+    expect(teamClass('기아')).toBe('team-kia');
+    expect(teamClass('요미우리 자이언츠')).toBe('team-other');
+  });
 });
