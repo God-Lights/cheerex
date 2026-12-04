@@ -169,6 +169,7 @@ export function Paper(props: {
                   <span id="cheer-count">0</span>/{BODY_MAX}
                 </span>
               </p>
+              <p class="form-error" role="alert"></p>
               <button class="button wide">응원 남기기</button>
               <small>전화번호, 주소 같은 개인정보와 링크, 심한 욕설은 올릴 수 없어요.</small>
             </form>

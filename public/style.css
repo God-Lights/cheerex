@@ -119,6 +119,8 @@ dd { margin: 0; }
 .write { display: grid; gap: 10px; padding-top: 8px; }
 .write label { font-weight: 800; font-size: 1.1rem; }
 .write textarea { min-height: 200px; }
+.form-error { margin: 0; color: #a3132a; font-weight: 700; scroll-margin-bottom: calc(var(--nav-h) + 16px); }
+.form-error:empty { display: none; }
 .hint { display: flex; justify-content: space-between; gap: 12px; margin: 0; font-variant-numeric: tabular-nums; }
 .notice { background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin: 12px 0; }
 .notice.center { text-align: center; padding: 32px 16px; }
@@ -141,6 +143,9 @@ legend + * { clear: both; }
 code { font-size: .85rem; user-select: all; }
 
 #toast { position: fixed; z-index: 30; left: 16px; right: 16px; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 12px); max-width: 440px; margin: 0 auto; padding: 14px 18px; background: var(--ink); color: var(--white); border-radius: 12px; text-align: center; box-shadow: 0 8px 24px rgb(0 0 0 / .3); }
+
+/* 모바일에서 글을 쓰는 동안은 아래 메뉴를 치워 화면을 넓힌다 */
+@media (max-width: 719px) { body:has(textarea:focus) .menu { display: none; } }
 
 /* 넓은 화면 */
 @media (min-width: 720px) {

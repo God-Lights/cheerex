@@ -28,12 +28,12 @@ function normalize(text: string) {
 /** 올릴 수 없는 이유를 돌려준다. 문제가 없으면 null. */
 export function blockReason(text: string): string | null {
   const t = normalize(text);
-  // 계좌번호: 하이픈으로 나뉜 숫자 묶음 3개 이상, 합쳐서 10자리 이상
-  const grouped = t.match(/\d+(?:\s?-\s?\d+){2,}/g) ?? [];
-  if (grouped.some((g) => g.replace(/\D/g, '').length >= 10)) return '계좌번호 같은 개인정보는 올릴 수 없어요.';
   for (const [pattern, label] of PERSONAL) {
     if (pattern.test(t)) return `${label} 같은 개인정보는 올릴 수 없어요.`;
   }
+  // 계좌번호: 하이픈으로 나뉜 숫자 묶음 3개 이상, 합쳐서 10자리 이상
+  const grouped = t.match(/\d+(?:\s?-\s?\d+){2,}/g) ?? [];
+  if (grouped.some((g) => g.replace(/\D/g, '').length >= 10)) return '계좌번호 같은 개인정보는 올릴 수 없어요.';
   if (LINK.test(t)) return '링크는 올릴 수 없어요.';
   // "씨.발", "병1신" 처럼 사이에 기호·숫자를 끼운 것도 본다.
   const squeezed = t.replace(/(?<=[가-힣])[^가-힣a-zA-Z\s]+(?=[가-힣])/g, '');
