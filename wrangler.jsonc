@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "cheerex",
+  "main": "src/index.tsx",
+  "compatibility_date": "2026-11-29",
+  "routes": [{ "pattern": "cheerex.officialgl.com", "custom_domain": true }],
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "cheerex", "database_id": "3d3b8093-40c1-459f-98de-ffa5048f8167", "migrations_dir": "migrations" }
+  ],
+  "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "cheerex-photos" }],
+  "ratelimits": [{ "name": "WRITE_LIMIT", "namespace_id": "2001", "simple": { "limit": 20, "period": 60 } }],
+  // 시크릿(설정 파일에 적지 않는다): GL_ACCOUNT_KEY, ADMIN_USER_IDS
+  "vars": { "APP_ORIGIN": "https://cheerex.officialgl.com" },
+  // 로컬 개발에서 request.url 이 운영 도메인으로 바뀌지 않게 한다.
+  "dev": { "host": "localhost:8787", "local_protocol": "http" }
+}

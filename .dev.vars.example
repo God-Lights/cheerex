@@ -1,0 +1,7 @@
+# 이 파일을 .dev.vars 로 복사해서 쓴다. .dev.vars 는 커밋하지 않는다.
+APP_ORIGIN=http://localhost:8787
+GL_ACCOUNT_KEY=local-dev-placeholder
+ADMIN_USER_IDS=00000000-0000-4000-8000-000000000001
+# localhost 에는 GL 쿠키가 오지 않으므로 이 값이 있으면 이 사용자로 로그인한 것으로 본다.
+# APP_ORIGIN 과 요청 주소가 모두 localhost 일 때만 동작한다. 지우면 비로그인.
+DEV_USER_ID=00000000-0000-4000-8000-000000000001

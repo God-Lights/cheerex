@@ -1,0 +1,180 @@
+import type { Card, Player, ReportedComment, Transfer } from '../db';
+import { Panel, Tabs } from './layout';
+
+export const TRANSFER_TYPES = ['FA', '트레이드', '방출 후 입단', '해외 진출', '복귀', '기타'];
+
+export function PlayerFields({ player: p }: { player?: Player }) {
+  return (
+    <>
+      <label>
+        이름 <input name="name" required maxlength={40} value={p?.name} />
+      </label>
+      <label>
+        종목 <input name="sport" required maxlength={20} value={p?.sport ?? '야구'} />
+      </label>
+      <label>
+        포지션 <input name="position" maxlength={20} value={p?.position} />
+      </label>
+      <label>
+        등번호 <input name="back_number" maxlength={4} value={p?.back_number} />
+      </label>
+      <label>
+        투타 <input name="bats_throws" maxlength={20} placeholder="우투좌타" value={p?.bats_throws} />
+      </label>
+      <label>
+        생년월일 (선택) <input type="date" name="birth_date" value={p?.birth_date} />
+      </label>
+      <label>
+        소개
+        <textarea name="bio" maxlength={1000}>
+          {p?.bio}
+        </textarea>
+      </label>
+      <label>
+        사진 (JPG·PNG·WebP, 5MB 이하{p && ', 바꿀 때만 선택'})
+        <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required={!p} data-preview />
+        <img class="thumb" alt="고른 사진 미리보기" hidden />
+      </label>
+      <label>
+        사진 출처 <input name="photo_credit" maxlength={100} value={p?.photo_credit} />
+      </label>
+    </>
+  );
+}
+
+export function TransferFields({ transfer: t }: { transfer?: Transfer }) {
+  return (
+    <>
+      <label>
+        이전 팀 <input name="from_team" required maxlength={40} value={t?.from_team} />
+      </label>
+      <label>
+        새 팀 <input name="to_team" required maxlength={40} value={t?.to_team} />
+      </label>
+      <label>
+        이적 유형
+        <select name="type">
+          {TRANSFER_TYPES.map((type) => (
+            <option value={type} selected={t?.type === type}>
+              {type}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        이적일
+        <input type="date" name="transfer_date" required value={t?.transfer_date} />
+        <small>이적일부터 5개월 동안 응원을 받아요.</small>
+      </label>
+    </>
+  );
+}
+
+export function AdminHome({ players, reports, tab }: { players: Pick<Player, 'id' | 'name' | 'sport'>[]; reports: ReportedComment[]; tab: string }) {
+  return (
+    <>
+      <h1>관리</h1>
+      <Tabs
+        label="관리 항목"
+        active={tab}
+        tabs={[
+          { id: 'new', name: '선수 등록', href: '/admin' },
+          { id: 'players', name: `선수 ${players.length}`, href: '/admin?tab=players' },
+          { id: 'reports', name: `신고 ${reports.length}`, href: '/admin?tab=reports' },
+        ]}
+      />
+      <Panel id="new" active={tab}>
+        <form class="stack" data-api action="/admin/players" method="post" enctype="multipart/form-data">
+          <fieldset>
+            <legend>이적 정보</legend>
+            <TransferFields />
+          </fieldset>
+          <fieldset>
+            <legend>선수 정보</legend>
+            <PlayerFields />
+          </fieldset>
+          <button class="button wide">선수 등록하기</button>
+        </form>
+      </Panel>
+      <Panel id="players" active={tab}>
+        {players.length ? (
+          <ul class="list links">
+            {players.map((p) => (
+              <li>
+                <a href={`/admin/players/${p.id}`}>
+                  <strong>{p.name}</strong> <small>{p.sport}</small>
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="empty">등록한 선수가 없어요.</p>
+        )}
+      </Panel>
+      <Panel id="reports" active={tab}>
+      {reports.length ? (
+        <ul class="list">
+          {reports.map((r) => (
+            <li>
+              <p class="body">{r.body}</p>
+              <small>
+                {r.nickname}, 신고 {r.open_reports}, {r.status === 'hidden' ? '숨김' : '게시 중'}
+                {r.reasons && `, 이유: ${r.reasons}`}, <a href={`/t/${r.transfer_id}`}>롤링페이퍼</a>
+              </small>
+              <div class="actions">
+                <form data-api action={`/admin/comments/${r.id}/restore`} method="post">
+                  <button>{r.status === 'hidden' ? '복구' : '문제 없음'}</button>
+                </form>
+                {r.status === 'visible' && (
+                  <form data-api action={`/admin/comments/${r.id}/hide`} method="post">
+                    <button>숨기기</button>
+                  </form>
+                )}
+                <form data-api data-confirm="이 메시지를 삭제할까요? 되돌릴 수 없어요." action={`/api/comments/${r.id}/delete`} method="post">
+                  <button>삭제</button>
+                </form>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="empty">처리할 신고가 없어요.</p>
+      )}
+      </Panel>
+    </>
+  );
+}
+
+export function AdminPlayer({ player, transfers }: { player: Player; transfers: (Transfer & Pick<Card, 'messages'>)[] }) {
+  return (
+    <>
+      <h1>{player.name}</h1>
+      <img class="thumb" src={`/photos/${player.photo_key}`} alt="" />
+      <h2>새 이적 등록</h2>
+      <form class="stack" data-api action={`/admin/players/${player.id}/transfers`} method="post">
+        <TransferFields />
+        <button class="button">이적 등록</button>
+      </form>
+      <h2>이적 기록</h2>
+      {transfers.map((t) => (
+        <details class="info">
+          <summary>
+            {t.transfer_date} {t.from_team} → {t.to_team} (응원 {t.messages})
+          </summary>
+          <p>
+            <a href={`/t/${t.id}`}>롤링페이퍼 보기</a>
+          </p>
+          <form class="stack" data-api action={`/admin/transfers/${t.id}`} method="post">
+            <TransferFields transfer={t} />
+            <button>수정</button>
+          </form>
+        </details>
+      ))}
+      <h2>선수 정보 수정</h2>
+      <form class="stack" data-api action={`/admin/players/${player.id}`} method="post" enctype="multipart/form-data">
+        <PlayerFields player={player} />
+        <button>저장</button>
+      </form>
+    </>
+  );
+}
