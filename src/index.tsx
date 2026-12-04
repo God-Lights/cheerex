@@ -3,7 +3,7 @@ import { secureHeaders } from 'hono/secure-headers';
 import { admin } from './admin';
 import { api } from './api';
 import { ACCOUNT_URL, isAdmin, loginUrl, session } from './auth';
-import { archivedCards, getPlayer, getTransfer, myRecommendations, openCards, rollingPaper } from './db';
+import { archivedCards, COMMENTS_PER_USER, countMine, getPlayer, getTransfer, myRecommendations, openCards, rollingPaper } from './db';
 import type { AppEnv } from './env';
 import { idParam } from './forms';
 import { Cards, page } from './views/layout';
@@ -19,6 +19,7 @@ app.use(
       objectSrc: ["'none'"],
       baseUri: ["'none'"],
       formAction: ["'self'"],
+      imgSrc: ["'self'", 'blob:'],
       frameAncestors: ["'none'"],
     },
     xFrameOptions: 'DENY',
@@ -55,8 +56,12 @@ app.get('/', async (c) =>
     {},
     <>
       <section class="hero">
-        <h1>떠나는 선수에게, 마지막 응원을</h1>
-        <p>이적 후 5개월 동안 메시지를 남길 수 있고, 모인 응원은 롤링페이퍼로 보관돼요.</p>
+        <h1>
+          떠나는 선수에게
+          <br />
+          마지막 응원을
+        </h1>
+        <p>이적 후 5개월 동안 남긴 응원이 한 장의 롤링페이퍼로 보관돼요.</p>
       </section>
       <h2>지금 응원할 수 있는 선수</h2>
       <Cards cards={await openCards(c.env.DB)} empty="지금 응원을 받는 선수가 없어요." />
@@ -98,14 +103,22 @@ app.get('/t/:id', async (c) => {
       description: `${transfer.from_team} → ${transfer.to_team}. ${player.name} 선수에게 응원을 남겨 주세요.`,
       image: `${c.env.APP_ORIGIN}/photos/${player.photo_key}`,
     },
-    <Paper player={player} transfer={transfer} {...notes} viewer={viewer} loginHref={loginUrl(c)} />,
+    <Paper
+      player={player}
+      transfer={transfer}
+      {...notes}
+      viewer={viewer}
+      tab={c.req.query('tab') === 'write' ? 'write' : 'paper'}
+      remaining={user ? COMMENTS_PER_USER - (await countMine(c.env.DB, transfer.id, user.id)) : 0}
+      loginHref={loginUrl(c, `/t/${transfer.id}?tab=write`)}
+    />,
   );
 });
 
 app.get('/me', (c) => {
   const user = c.get('user');
   if (!user) {
-    return page(c, { title: '내 정보' }, <p class="notice">로그인이 필요해요. <a class="button" href={loginUrl(c)}>GL 로그인</a></p>, 401);
+    return page(c, { title: '내 정보' }, <div class="notice center"><p>로그인이 필요해요.</p><a class="button" href={loginUrl(c)}>GL 로그인</a></div>, 401);
   }
   return page(
     c,
@@ -120,9 +133,9 @@ app.get('/me', (c) => {
           <code>{user.id}</code>
         </dd>
       </dl>
-      <p>
-        로그아웃은 <a href={ACCOUNT_URL}>GL Account</a> 에서 해요.
-      </p>
+      <a class="button outline wide" href={ACCOUNT_URL}>
+        GL Account에서 계정 관리와 로그아웃
+      </a>
     </>,
   );
 });

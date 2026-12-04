@@ -70,9 +70,9 @@ export function isAdmin(env: Env, user: User | null) {
 }
 
 /** 로그인 버튼의 주소. 돌아올 주소는 요청의 Host 가 아니라 APP_ORIGIN 기준으로 만든다. */
-export function loginUrl(c: Context<AppEnv>) {
+export function loginUrl(c: Context<AppEnv>, path?: string) {
   const { pathname, search } = new URL(c.req.url);
-  const back = c.env.APP_ORIGIN + pathname + search;
+  const back = c.env.APP_ORIGIN + (path ?? pathname + search);
   return `${GL_ORIGIN}/?return=${encodeURIComponent(back)}`;
 }
 

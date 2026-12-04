@@ -49,7 +49,8 @@ api.post('/transfers/:id/comments', async (c) => {
     .bind(transfer.id, user.id, user.nickname || user.username, body, now, COMMENTS_PER_USER)
     .run();
   if (!r.meta.changes) return fail(c, `한 롤링페이퍼에는 ${COMMENTS_PER_USER}개까지 남길 수 있어요.`, 409);
-  return c.json({ ok: true }, 201);
+  const id = r.meta.last_row_id;
+  return c.json({ ok: true, redirect: `/t/${transfer.id}?new=${id}#c${id}` }, 201);
 });
 
 api.post('/comments/:id/edit', async (c) => {

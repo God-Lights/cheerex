@@ -90,6 +90,14 @@ export async function rollingPaper(db: D1Database, transferId: number) {
   return { pinned, rest: r.results.filter((c) => !ids.has(c.id)) };
 }
 
+export async function countMine(db: D1Database, transferId: number, userId: string) {
+  const r = await db
+    .prepare(`SELECT COUNT(*) AS n FROM comments WHERE transfer_id = ? AND user_id = ? AND status != 'deleted'`)
+    .bind(transferId, userId)
+    .first<{ n: number }>();
+  return r?.n ?? 0;
+}
+
 export async function myRecommendations(db: D1Database, transferId: number, userId: string) {
   const r = await db
     .prepare(

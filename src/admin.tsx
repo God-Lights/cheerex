@@ -16,7 +16,7 @@ admin.use('*', async (c, next) => {
   const read = c.req.method === 'GET' || c.req.method === 'HEAD';
   if (!user) {
     if (!read) return fail(c, '로그인이 필요해요.', 401);
-    return page(c, { title: '로그인' }, <p class="notice">관리자 로그인이 필요해요. <a class="button" href={loginUrl(c)}>GL 로그인</a></p>, 401);
+    return page(c, { title: '로그인' }, <div class="notice center"><p>관리자 로그인이 필요해요.</p><a class="button" href={loginUrl(c)}>GL 로그인</a></div>, 401);
   }
   if (!isAdmin(c.env, user)) {
     if (!read) return fail(c, '관리자만 할 수 있어요.', 403);
@@ -68,7 +68,12 @@ const putPhoto = (bucket: R2Bucket, u: Upload) => bucket.put(u.key, u.bytes, { h
 
 admin.get('/', async (c) => {
   const players = await c.env.DB.prepare('SELECT id, name, sport FROM players ORDER BY id DESC').all<Player>();
-  return page(c, { title: '관리' }, <AdminHome players={players.results} reports={await moderationQueue(c.env.DB)} />);
+  const tab = c.req.query('tab');
+  return page(
+    c,
+    { title: '관리' },
+    <AdminHome players={players.results} reports={await moderationQueue(c.env.DB)} tab={tab === 'players' || tab === 'reports' ? tab : 'new'} />,
+  );
 });
 
 admin.get('/players/:id', async (c) => {
@@ -87,18 +92,25 @@ admin.post('/players', async (c) => {
   const form = await formData(c);
   const player = readPlayer(form);
   if (typeof player === 'string') return fail(c, player);
+  const t = readTransfer(form);
+  if (typeof t === 'string') return fail(c, t);
   const photo = await readPhoto(form);
   if (!photo) return fail(c, '선수 사진을 올려 주세요.');
   if (typeof photo === 'string') return fail(c, photo);
   await putPhoto(c.env.PHOTOS, photo);
   const now = Date.now();
-  const r = await c.env.DB.prepare(
-    `INSERT INTO players (name, sport, position, back_number, bats_throws, birth_date, bio, photo_credit, photo_key, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  )
-    .bind(player.name, player.sport, player.position, player.back_number, player.bats_throws, player.birth_date, player.bio, player.photo_credit, photo.key, now, now)
-    .run();
-  return c.json({ ok: true, redirect: `/admin/players/${r.meta.last_row_id}` }, 201);
+  // 선수와 첫 이적을 한 트랜잭션으로 저장한다.
+  const [, r] = await c.env.DB.batch([
+    c.env.DB.prepare(
+      `INSERT INTO players (name, sport, position, back_number, bats_throws, birth_date, bio, photo_credit, photo_key, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(player.name, player.sport, player.position, player.back_number, player.bats_throws, player.birth_date, player.bio, player.photo_credit, photo.key, now, now),
+    c.env.DB.prepare(
+      `INSERT INTO transfers (player_id, from_team, to_team, type, transfer_date, closes_at, created_at)
+       SELECT id, ?, ?, ?, ?, ?, ? FROM players WHERE photo_key = ?`,
+    ).bind(t.from_team, t.to_team, t.type, t.transfer_date, t.closes_at, now, photo.key),
+  ]);
+  return c.json({ ok: true, redirect: `/t/${r.meta.last_row_id}` }, 201);
 });
 
 admin.post('/players/:id', async (c) => {

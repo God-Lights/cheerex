@@ -16,6 +16,27 @@ describe('롤링페이퍼', () => {
     expect(html).not.toContain('<script>alert');
   });
 
+  it('롤링페이퍼와 응원 입력은 탭으로 나뉜다', async () => {
+    const id = await seedTransfer();
+    const token = login();
+    const panel = (html: string, name: string) => new RegExp(`<section[^>]*id="panel-${name}"[^>]*>`).exec(html)![0];
+    const paper = await (await call(`/t/${id}`, { token })).text();
+    expect(panel(paper, 'paper')).not.toContain('hidden');
+    expect(panel(paper, 'write')).toContain('hidden');
+    const write = await (await call(`/t/${id}?tab=write`, { token })).text();
+    expect(panel(write, 'write')).not.toContain('hidden');
+    expect(panel(write, 'paper')).toContain('hidden');
+    const created = await (await post(id, token)).json<{ redirect: string }>();
+    expect(created.redirect).toMatch(new RegExp(`^/t/${id}\\?new=(\\d+)#c\\1$`));
+  });
+
+  it('화면에 이모지를 쓰지 않는다', async () => {
+    const id = await seedTransfer();
+    await post(id, login());
+    const html = await (await call(`/t/${id}`, { token: login() })).text();
+    expect(html).not.toMatch(/\p{Extended_Pictographic}/u);
+  });
+
   it('1인 3개까지, 삭제하면 다시 쓸 수 있다', async () => {
     const id = await seedTransfer();
     const token = login();
@@ -102,7 +123,7 @@ describe('롤링페이퍼', () => {
     expect((await post(id, fan)).status).toBe(403);
     expect((await act(c.id, 'edit', author, { body: '수정' })).status).toBe(403);
     expect((await act(c.id, 'recommend', fan)).status).toBe(403);
-    expect(await (await call(`/t/${id}`)).text()).toContain('보관된 롤링페이퍼');
+    expect(await (await call(`/t/${id}`)).text()).toContain('보관됨');
     expect(await (await call('/archive?q=홍길')).text()).toContain(`/t/${id}`);
     expect((await act(c.id, 'report', fan)).status).toBe(200);
     expect((await act(c.id, 'delete', author)).status).toBe(200);
