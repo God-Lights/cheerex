@@ -6,6 +6,7 @@ import type { AppEnv } from './env';
 import { fail, formData, idParam, text } from './forms';
 import { closesAt, parseDate } from './period';
 import { PHOTO_MAX, sniffImage } from './photo';
+import { OTHER_TEAM } from './teams';
 import { AdminHome, AdminPlayer, TRANSFER_TYPES } from './views/admin';
 import { page } from './views/layout';
 
@@ -132,10 +133,15 @@ admin.post('/players/:id', async (c) => {
   return c.json({ ok: true });
 });
 
+function readTeam(form: FormData, name: string) {
+  const picked = text(form, name);
+  return picked === OTHER_TEAM ? text(form, `${name}_other`) : picked;
+}
+
 function readTransfer(form: FormData) {
   const t = {
-    from_team: text(form, 'from_team'),
-    to_team: text(form, 'to_team'),
+    from_team: readTeam(form, 'from_team'),
+    to_team: readTeam(form, 'to_team'),
     type: text(form, 'type'),
     transfer_date: text(form, 'transfer_date'),
   };
