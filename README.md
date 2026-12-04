@@ -17,12 +17,13 @@ npm run typecheck
 localhost 에는 GL 쿠키가 오지 않아서 `.dev.vars` 의 `DEV_USER_ID` 로 로그인한 것으로 본다.
 `APP_ORIGIN` 과 요청 주소가 모두 localhost 일 때만 동작한다. `DEV_USER_ID` 는 운영에 등록하지 않는다.
 
-## 처음 배포
+## 배포
 
-1. 리소스 생성. 첫 명령이 알려 주는 `database_id` 를 `wrangler.jsonc` 의 `d1_databases` 에 추가한다.
+D1 `cheerex` 와 R2 `cheerex-photos` 는 만들어져 있다.
+
+1. 로그인(처음 한 번).
    ```bash
-   npx wrangler d1 create cheerex
-   npx wrangler r2 bucket create cheerex-photos
+   npx wrangler login
    ```
 2. 배포(마이그레이션 적용 포함).
    ```bash
