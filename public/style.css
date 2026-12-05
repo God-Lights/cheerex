@@ -247,7 +247,7 @@ code { font-size: .85rem; user-select: all; }
   .tabs { margin: 0; }
   .cards { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px 16px; }
   .wall { padding: 8px 24px 16px; }
-  .paper, .matchup .paper { columns: 3 240px; }
+  .paper { columns: 3 240px; }
   .matchup .paper.top-notes { columns: 1; }
   .hero-player, #board { max-width: 480px; margin-inline: auto; }
   .matchup .tabs, .matchup .wall { margin-inline: 0; }

@@ -13,3 +13,6 @@ UPDATE transfers SET closes_at = COALESCE(
    FROM openings o WHERE o.date > transfers.transfer_date ORDER BY o.date LIMIT 1),
   253402300799999
 );
+
+-- 이미 올라온 쪽지는 전처럼 색이 섞여 보이게 한다.
+UPDATE comments SET color = id % 5;
