@@ -109,9 +109,9 @@ button:disabled { opacity: .5; }
 .matchup .top { background: transparent; }
 .matchup footer { color: var(--white); }
 /* 사진은 화면 폭에 꽉 채우고 원래 비율 그대로 보여준다. 자르거나 글자로 덮지 않는다 */
-.hero-player { --p: 0; margin: 0 -16px; color: var(--white); text-align: center; text-shadow: 0 1px 6px rgb(0 0 0 / .45); }
+.hero-player { margin: 0 -16px; color: var(--white); text-align: center; text-shadow: 0 1px 6px rgb(0 0 0 / .45); }
 .pin { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; align-items: center; }
-.frame { position: relative; width: var(--w, 100%); margin-inline: auto; }
+.frame { position: relative; margin-inline: auto; }
 .frame img { display: block; width: 100%; height: auto; }
 .dday { position: absolute; left: 12px; top: 12px; padding: 8px 18px; background: var(--white); color: var(--ink); border-radius: 10px; font-size: 1.35rem; font-weight: 900; text-shadow: none; font-variant-numeric: tabular-nums; }
 .shot, .facts { grid-column: 1 / -1; }
@@ -133,18 +133,15 @@ button:disabled { opacity: .5; }
 .period { margin: 6px 0 0; font-size: 1.05rem; font-weight: 600; }
 .cta { display: grid; place-items: center; max-width: 8.4em; min-height: 64px; margin: 6px 12px 0 0; padding: 6px 14px; background: var(--white); color: #000; border-radius: 14px; font-size: 1.1rem; font-weight: 900; line-height: 1.3; text-align: center; text-decoration: none; text-shadow: none; box-shadow: 0 6px 18px rgb(0 0 0 / .35); }
 
-/* 휴대폰 움직임: 화면에 고정한 채 스크롤 진행도 --p 에 따라 사진은 비율 그대로 작아지고(--w),
-   인사말은 접히고 이적 정보가 펼쳐진다. 쓰기 버튼은 내리면 사라진다. 클래스는 app.js 가 붙인다 */
+/* 휴대폰 움직임: 화면에 고정한 채 스크롤하면 사진은 비율 그대로 작아지고, 인사말과 응원 버튼은 사라지며
+   이름은 가운데로, 이적 정보는 아래에서 올라온다. 클래스와 위치 값은 app.js 가 넣는다 */
 .hero-player.animate { --pin-h: calc(100vh - var(--nav-h)); height: calc(var(--pin-h) + 36vh); }
 @supports (height: 100svh) { .hero-player.animate { --pin-h: calc(100svh - var(--nav-h) - env(safe-area-inset-bottom)); height: calc(var(--pin-h) + 36svh); } }
 .hero-player.animate .pin { position: sticky; top: 0; height: var(--pin-h); }
-.hero-player.animate .bye { max-height: calc((1 - var(--p)) * 4em); opacity: calc(1 - var(--p) * 2); overflow: hidden; }
-.hero-player.animate .facts { max-height: calc(var(--p) * var(--facts-h, 20rem)); opacity: calc(var(--p) * 1.6 - .3); overflow: hidden; }
-.hero-player.animate .dday { font-size: calc(1.35rem - var(--p) * .35rem); }
-.hero-player.animate .cta { opacity: calc(1 - var(--p) * 5); }
-.hero-player.scrolled .cta { display: none; }
-.hero-player.scrolled .title { grid-column: 1 / -1; text-align: center; }
-.hero-player.scrolled .frame img { border-radius: 0 0 14px 14px; }
+.hero-player.animate h1 { width: fit-content; max-width: 100%; }
+.hero-player.animate .frame { transform-origin: top center; }
+.hero-player.animate .facts { opacity: 0; }
+.hero-player.animate :is(.frame, .bye, h1, .cta, .facts) { will-change: transform; }
 
 #board { scroll-margin-top: 0; }
 .matchup .info { text-shadow: none; }
