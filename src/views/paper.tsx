@@ -60,11 +60,12 @@ export function Paper(props: {
   pinned: Comment[];
   rest: Comment[];
   viewer: Viewer;
+  path: string;
   loginHref: string;
   tab: 'paper' | 'write';
   remaining: number;
 }) {
-  const { player: p, transfer: t, pinned, rest, viewer } = props;
+  const { player: p, transfer: t, pinned, rest, viewer, path } = props;
   const open = isOpen(t.closes_at);
   const tab = open ? props.tab : 'paper';
   const facts = [
@@ -92,7 +93,7 @@ export function Paper(props: {
             <h1>{p.name}</h1>
           </div>
           {open ? (
-            <a class="cta" href={`/t/${t.id}?tab=write`} data-open-tab="write">
+            <a class="cta" href={`${path}?tab=write`} data-open-tab="write">
               응원의 한마디 쓰기
             </a>
           ) : (
@@ -134,8 +135,8 @@ export function Paper(props: {
           label="롤링페이퍼와 응원 쓰기"
           active={tab}
           tabs={[
-            { id: 'paper', name: `롤링페이퍼 ${pinned.length + rest.length}`, href: `/t/${t.id}` },
-            { id: 'write', name: '응원 보내기', href: `/t/${t.id}?tab=write` },
+            { id: 'paper', name: `롤링페이퍼 ${pinned.length + rest.length}`, href: path },
+            { id: 'write', name: '응원 보내기', href: `${path}?tab=write` },
           ]}
         />
       )}

@@ -71,6 +71,12 @@ export async function seedTransfer(date?: string) {
   return t.meta.last_row_id;
 }
 
+/** 번호 주소로 들어가 선수 이름 주소의 화면을 받는다. */
+export async function view(transfer: number, query = '', o: Options = {}) {
+  const moved = await call(`/t/${transfer}${query}`, o);
+  return call(moved.headers.get('Location')!, o);
+}
+
 export async function post(transfer: number, token: string, body = '새 팀에서도 응원해요!') {
   return call(`/api/transfers/${transfer}/comments`, { token, form: { body } });
 }

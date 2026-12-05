@@ -6,6 +6,7 @@ import { ACCOUNT_URL, isAdmin, loginUrl, session } from './auth';
 import { archivedCards, COMMENTS_PER_USER, countMine, getPlayer, getTransfer, myRecommendations, openCards, rollingPaper } from './db';
 import type { AppEnv } from './env';
 import { idParam } from './forms';
+import { slugPath, transferPath, transferSlugs } from './slug';
 import { Cards, page } from './views/layout';
 import { matchupClass } from './teams';
 import { Paper } from './views/paper';
@@ -86,35 +87,11 @@ app.get('/archive', async (c) => {
   );
 });
 
+// 예전 숫자 주소는 이름 주소로 보낸다. 이름이 바뀔 수 있어 영구 이동(301)은 쓰지 않는다.
 app.get('/t/:id', async (c) => {
   const transfer = await getTransfer(c.env.DB, idParam(c));
-  const player = transfer && (await getPlayer(c.env.DB, transfer.player_id));
-  if (!transfer || !player) return c.notFound();
-  const user = c.get('user');
-  const notes = await rollingPaper(c.env.DB, transfer.id);
-  const viewer = user && {
-    id: user.id,
-    admin: isAdmin(c.env, user),
-    recommended: await myRecommendations(c.env.DB, transfer.id, user.id),
-  };
-  return page(
-    c,
-    {
-      title: `${player.name} 응원 롤링페이퍼`,
-      description: `${transfer.from_team} → ${transfer.to_team}. ${player.name} 선수에게 응원을 남겨 주세요.`,
-      image: `${c.env.APP_ORIGIN}/photos/${player.photo_key}`,
-      bodyClass: matchupClass(transfer.from_team, transfer.to_team),
-    },
-    <Paper
-      player={player}
-      transfer={transfer}
-      {...notes}
-      viewer={viewer}
-      tab={c.req.query('tab') === 'write' ? 'write' : 'paper'}
-      remaining={user ? COMMENTS_PER_USER - (await countMine(c.env.DB, transfer.id, user.id)) : 0}
-      loginHref={loginUrl(c, `/t/${transfer.id}?tab=write`)}
-    />,
-  );
+  if (!transfer) return c.notFound();
+  return c.redirect((await transferPath(c.env.DB, transfer.id)) + new URL(c.req.url).search, 302);
 });
 
 app.get('/me', (c) => {
@@ -144,6 +121,43 @@ app.get('/me', (c) => {
 
 app.route('/api', api);
 app.route('/admin', admin);
+
+// 롤링페이퍼. 주소가 선수 이름이라 다른 경로를 모두 등록한 뒤에 둔다.
+app.get('/:slug', async (c, next) => {
+  const wanted = c.req.param('slug').normalize('NFC');
+  const found = [...(await transferSlugs(c.env.DB))].find(([, slug]) => slug === wanted);
+  if (!found) return next();
+  const path = slugPath(wanted);
+  const transfer = await getTransfer(c.env.DB, found[0]);
+  const player = transfer && (await getPlayer(c.env.DB, transfer.player_id));
+  if (!transfer || !player) return c.notFound();
+  const user = c.get('user');
+  const notes = await rollingPaper(c.env.DB, transfer.id);
+  const viewer = user && {
+    id: user.id,
+    admin: isAdmin(c.env, user),
+    recommended: await myRecommendations(c.env.DB, transfer.id, user.id),
+  };
+  return page(
+    c,
+    {
+      title: `${player.name} 응원 롤링페이퍼`,
+      description: `${transfer.from_team} → ${transfer.to_team}. ${player.name} 선수에게 응원을 남겨 주세요.`,
+      image: `${c.env.APP_ORIGIN}/photos/${player.photo_key}`,
+      bodyClass: matchupClass(transfer.from_team, transfer.to_team),
+    },
+    <Paper
+      path={path}
+      player={player}
+      transfer={transfer}
+      {...notes}
+      viewer={viewer}
+      tab={c.req.query('tab') === 'write' ? 'write' : 'paper'}
+      remaining={user ? COMMENTS_PER_USER - (await countMine(c.env.DB, transfer.id, user.id)) : 0}
+      loginHref={loginUrl(c, `${path}?tab=write`)}
+    />,
+  );
+});
 
 app.notFound((c) => page(c, { title: '없는 페이지' }, <p class="notice">페이지를 찾을 수 없어요.</p>, 404));
 

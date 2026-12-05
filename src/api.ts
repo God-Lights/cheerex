@@ -6,6 +6,7 @@ import type { AppEnv } from './env';
 import { blockReason, BODY_MAX } from './filter';
 import { fail, formData, idParam, text } from './forms';
 import { isOpen } from './period';
+import { transferPath } from './slug';
 
 export const api = new Hono<AppEnv>();
 
@@ -53,7 +54,7 @@ api.post('/transfers/:id/comments', async (c) => {
     .run();
   if (!r.meta.changes) return fail(c, `한 롤링페이퍼에는 ${COMMENTS_PER_USER}개까지 남길 수 있어요.`, 409);
   const id = r.meta.last_row_id;
-  return c.json({ ok: true, redirect: `/t/${transfer.id}?new=${id}#c${id}` }, 201);
+  return c.json({ ok: true, redirect: `${await transferPath(c.env.DB, transfer.id)}?new=${id}#c${id}` }, 201);
 });
 
 api.post('/comments/:id/edit', async (c) => {

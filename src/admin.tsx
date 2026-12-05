@@ -9,6 +9,7 @@ import { PHOTO_MAX, sniffImage } from './photo';
 import { OTHER_TEAM } from './teams';
 import { AdminHome, AdminPlayer, TRANSFER_TYPES } from './views/admin';
 import { page } from './views/layout';
+import { transferPath } from './slug';
 
 export const admin = new Hono<AppEnv>();
 
@@ -117,7 +118,7 @@ admin.post('/players', async (c) => {
     ).bind(t.from_team, t.to_team, t.type, t.transfer_date, t.contract, now, photo.key),
     recomputeDeadlines(c.env.DB),
   ]);
-  return c.json({ ok: true, redirect: `/t/${r.meta.last_row_id}` }, 201);
+  return c.json({ ok: true, redirect: await transferPath(c.env.DB, r.meta.last_row_id) }, 201);
 });
 
 admin.post('/players/:id', async (c) => {
@@ -170,7 +171,7 @@ admin.post('/players/:id/transfers', async (c) => {
     ).bind(player.id, t.from_team, t.to_team, t.type, t.transfer_date, t.contract, Date.now()),
     recomputeDeadlines(c.env.DB),
   ]);
-  return c.json({ ok: true, redirect: `/t/${r.meta.last_row_id}` }, 201);
+  return c.json({ ok: true, redirect: await transferPath(c.env.DB, r.meta.last_row_id) }, 201);
 });
 
 admin.post('/transfers/:id', async (c) => {

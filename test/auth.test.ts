@@ -8,7 +8,8 @@ const loginHref = (path: string) => `https://account.officialgl.com/?return=${en
 describe('GL Account 로그인 (쿠키 방식)', () => {
   it('비로그인이어도 자동 이동 없이 로그인 버튼을 보여준다', async () => {
     const id = await seedTransfer();
-    for (const path of ['/', '/archive', `/t/${id}`]) {
+    const paper = (await call(`/t/${id}`)).headers.get('Location')!;
+    for (const path of ['/', '/archive', paper]) {
       const res = await call(path);
       expect(res.status).toBe(200);
       expect(res.headers.get('Location')).toBeNull();
