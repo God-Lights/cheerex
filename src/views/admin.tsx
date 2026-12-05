@@ -88,13 +88,20 @@ export function TransferFields({ transfer: t }: { transfer?: Transfer }) {
       <label>
         이적일
         <input type="date" name="transfer_date" required value={t?.transfer_date} />
-        <small>이적일부터 5개월 동안 응원을 받아요.</small>
+        <small>이 날짜 다음에 오는 개막일까지 응원을 받아요.</small>
+      </label>
+      <label>
+        계약·이적 조건 (선택)
+        <input name="contract" maxlength={40} placeholder="4년 80억원 (FA)" value={t?.contract} />
+        <small>선수 화면에 크게 보여요. 비우면 이적 유형을 보여줘요.</small>
       </label>
     </>
   );
 }
 
-export function AdminHome({ players, reports, tab }: { players: Pick<Player, 'id' | 'name' | 'sport'>[]; reports: ReportedComment[]; tab: string }) {
+type HomeProps = { players: Pick<Player, 'id' | 'name' | 'sport'>[]; reports: ReportedComment[]; openings: string[]; tab: string };
+
+export function AdminHome({ players, reports, openings, tab }: HomeProps) {
   return (
     <>
       <h1>관리</h1>
@@ -105,6 +112,7 @@ export function AdminHome({ players, reports, tab }: { players: Pick<Player, 'id
           { id: 'new', name: '선수 등록', href: '/admin' },
           { id: 'players', name: `선수 ${players.length}`, href: '/admin?tab=players' },
           { id: 'reports', name: `신고 ${reports.length}`, href: '/admin?tab=reports' },
+          { id: 'openings', name: '개막일', href: '/admin?tab=openings' },
         ]}
       />
       <Panel id="new" active={tab}>
@@ -133,6 +141,32 @@ export function AdminHome({ players, reports, tab }: { players: Pick<Player, 'id
           </ul>
         ) : (
           <p class="empty">등록한 선수가 없어요.</p>
+        )}
+      </Panel>
+      <Panel id="openings" active={tab}>
+        <p class="notice">모든 응원은 이적일 다음에 오는 개막일 23:59(한국 시간)에 마감해요. 날짜를 바꾸면 모든 롤링페이퍼의 마감이 다시 계산돼요.</p>
+        <form class="stack" data-api action="/admin/openings" method="post">
+          <label>
+            개막일 추가
+            <input type="date" name="date" required />
+          </label>
+          <button class="button wide">추가하기</button>
+        </form>
+        <h2>등록한 개막일</h2>
+        {openings.length ? (
+          <ul class="list">
+            {openings.map((date) => (
+              <li class="row">
+                <strong>{date}</strong>
+                <form data-api data-confirm={`${date} 개막일을 지울까요? 마감이 다시 계산되고, 마감한 롤링페이퍼가 다시 열릴 수 있어요.`} action="/admin/openings/delete" method="post">
+                  <input type="hidden" name="date" value={date} />
+                  <button>지우기</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="empty">등록한 개막일이 없어서 모든 응원이 마감 없이 열려 있어요.</p>
         )}
       </Panel>
       <Panel id="reports" active={tab}>

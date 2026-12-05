@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { isAdmin } from './auth';
-import { addReport, COMMENTS_PER_USER, deleteComment, getComment, getTransfer, toggleRecommend } from './db';
+import { addReport, COMMENTS_PER_USER, NOTE_COLORS, deleteComment, getComment, getTransfer, toggleRecommend } from './db';
 import type { AppEnv } from './env';
 import { blockReason, BODY_MAX } from './filter';
 import { fail, formData, idParam, text } from './forms';
@@ -35,18 +35,21 @@ api.post('/transfers/:id/comments', async (c) => {
   const transfer = await getTransfer(c.env.DB, idParam(c));
   if (!transfer) return fail(c, '롤링페이퍼를 찾을 수 없어요.', 404);
   if (!isOpen(transfer.closes_at)) return fail(c, CLOSED, 403);
-  const body = text(await formData(c), 'body');
+  const form = await formData(c);
+  const body = text(form, 'body');
   const problem = checkBody(body);
   if (problem) return fail(c, problem);
+  const color = Number(text(form, 'color') || 0);
+  if (!Number.isInteger(color) || color < 0 || color >= NOTE_COLORS.length) return fail(c, '쪽지 색을 다시 골라 주세요.');
   const user = c.get('user')!;
   const now = Date.now();
   // 개수 확인과 저장을 한 문장으로 해서 동시 요청으로 한도를 넘지 못하게 한다.
   const r = await c.env.DB.prepare(
-    `INSERT INTO comments (transfer_id, user_id, nickname, body, created_at, updated_at)
-     SELECT ?1, ?2, ?3, ?4, ?5, ?5
+    `INSERT INTO comments (transfer_id, user_id, nickname, body, created_at, updated_at, color)
+     SELECT ?1, ?2, ?3, ?4, ?5, ?5, ?7
      WHERE (SELECT COUNT(*) FROM comments WHERE transfer_id = ?1 AND user_id = ?2 AND status != 'deleted') < ?6`,
   )
-    .bind(transfer.id, user.id, user.nickname || user.username, body, now, COMMENTS_PER_USER)
+    .bind(transfer.id, user.id, user.nickname || user.username, body, now, COMMENTS_PER_USER, color)
     .run();
   if (!r.meta.changes) return fail(c, `한 롤링페이퍼에는 ${COMMENTS_PER_USER}개까지 남길 수 있어요.`, 409);
   const id = r.meta.last_row_id;

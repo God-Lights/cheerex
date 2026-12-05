@@ -1,4 +1,4 @@
-export const BODY_MAX = 500;
+export const BODY_MAX = 150;
 
 const PERSONAL: [RegExp, string][] = [
   [/[\w.+-]+\s*@\s*[\w-]+(\.[\w-]+)+/, '이메일 주소'],

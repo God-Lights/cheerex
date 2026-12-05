@@ -1,6 +1,9 @@
+import { NO_DEADLINE } from './period';
+
 export const REPORT_LIMIT = 5;
 export const COMMENTS_PER_USER = 3;
 export const PINNED = 3;
+export const NOTE_COLORS = ['노랑', '분홍', '초록', '파랑', '하양'];
 
 export type Player = {
   id: number;
@@ -23,6 +26,7 @@ export type Transfer = {
   type: string;
   transfer_date: string;
   closes_at: number;
+  contract: string;
 };
 
 export type Card = Transfer & { name: string; position: string; photo_key: string; sport: string; messages: number };
@@ -33,6 +37,7 @@ export type Comment = {
   user_id: string;
   nickname: string;
   body: string;
+  color: number;
   recommend_count: number;
   status: 'visible' | 'hidden' | 'deleted';
   created_at: number;
@@ -42,6 +47,25 @@ export type Comment = {
 const CARD = `SELECT t.*, p.name, p.position, p.photo_key, p.sport,
   (SELECT COUNT(*) FROM comments c WHERE c.transfer_id = t.id AND c.status = 'visible') AS messages
   FROM transfers t JOIN players p ON p.id = t.player_id`;
+
+/**
+ * 모든 응원은 이적일 다음에 오는 개막일 23:59:59(KST)에 마감한다.
+ * 개막일이나 이적이 바뀌면 전체를 다시 계산한다.
+ */
+export const recomputeDeadlines = (db: D1Database) =>
+  db
+    .prepare(
+      `UPDATE transfers SET closes_at = COALESCE(
+         (SELECT CAST(strftime('%s', o.date || ' 14:59:59') AS INTEGER) * 1000 + 999
+          FROM openings o WHERE o.date > transfers.transfer_date ORDER BY o.date LIMIT 1),
+         ?)`,
+    )
+    .bind(NO_DEADLINE);
+
+export async function openingDays(db: D1Database) {
+  const r = await db.prepare('SELECT date FROM openings ORDER BY date DESC').all<{ date: string }>();
+  return r.results.map((x) => x.date);
+}
 
 export async function openCards(db: D1Database) {
   const r = await db.prepare(`${CARD} WHERE t.closes_at >= ? ORDER BY t.closes_at, t.id`).bind(Date.now()).all<Card>();

@@ -1,7 +1,7 @@
 import type { Comment, Player, Transfer } from '../db';
-import { COMMENTS_PER_USER } from '../db';
+import { COMMENTS_PER_USER, NOTE_COLORS } from '../db';
 import { BODY_MAX } from '../filter';
-import { dDay, isOpen, kstDate } from '../period';
+import { dDay, deadlineText, isOpen, kstDate, transferDateText } from '../period';
 import { Panel, Tabs } from './layout';
 import { Teams } from './teams';
 
@@ -11,7 +11,7 @@ function Note({ comment: m, viewer, open, pinned }: { comment: Comment; viewer: 
   const mine = viewer?.id === m.user_id;
   const api = `/api/comments/${m.id}`;
   return (
-    <li class={`note color${m.id % 5}${pinned ? ' pinned' : ''}`} id={`c${m.id}`}>
+    <li class={`note color${m.color}${pinned ? ' pinned' : ''}`} id={`c${m.id}`}>
       <p class="body">{m.body}</p>
       <p class="who">
         <strong>{m.nickname}</strong> <time>{kstDate(m.created_at)}</time>
@@ -75,18 +75,43 @@ export function Paper(props: {
     ['생년월일', p.birth_date],
     ['이적 유형', t.type],
     ['이적일', t.transfer_date],
+    ['계약·이적 조건', t.contract],
   ];
   return (
     <>
-      <section class="player">
-        <img src={`/photos/${p.photo_key}`} alt={`${p.name} 선수`} />
-        <div>
-          <span class="badge">{open ? dDay(t.closes_at) : '보관됨'}</span>
+      <section class="hero-player" data-hero>
+        <div class="pin">
+          <div class="shot">
+            <img src={`/photos/${p.photo_key}`} alt={`${p.name} 선수`} />
+            <span class="dday">{open ? dDay(t.closes_at) : '보관됨'}</span>
+          </div>
+          <p class="bye">
+            GOOD BYE,
+            <br />
+            AND WELCOME
+          </p>
           <h1>{p.name}</h1>
-          <p class="period">{open ? `${kstDate(t.closes_at)}까지 응원할 수 있어요` : `${kstDate(t.closes_at)}에 마감했어요`}</p>
+          <div class="reveal">
+            <div>
+              <Teams from={t.from_team} to={t.to_team} />
+              <p class="when">{transferDateText(t.transfer_date)}</p>
+              <p class="deal">{t.contract || t.type}</p>
+              <p class="period">{deadlineText(t.closes_at)}</p>
+            </div>
+          </div>
+          {open ? (
+            <a class="cta" href={`/t/${t.id}?tab=write`} data-open-tab="write">
+              응원의 한마디 쓰기
+            </a>
+          ) : (
+            <a class="cta" href="#board" data-open-tab="paper">
+              롤링페이퍼 보기
+            </a>
+          )}
         </div>
-        <Teams from={t.from_team} to={t.to_team} />
       </section>
+
+      <div id="board">
       <details class="info">
         <summary>선수 정보</summary>
         <dl>
@@ -110,7 +135,7 @@ export function Paper(props: {
           active={tab}
           tabs={[
             { id: 'paper', name: `롤링페이퍼 ${pinned.length + rest.length}`, href: `/t/${t.id}` },
-            { id: 'write', name: '응원 남기기', href: `/t/${t.id}?tab=write` },
+            { id: 'write', name: '응원 보내기', href: `/t/${t.id}?tab=write` },
           ]}
         />
       )}
@@ -157,6 +182,15 @@ export function Paper(props: {
             <form class="write" data-api action={`/api/transfers/${t.id}/comments`} method="post">
               <label for="cheer">{p.name} 선수에게</label>
               <textarea id="cheer" name="body" maxlength={BODY_MAX} required data-count="cheer-count" placeholder="새 팀에서의 앞날을 응원해 주세요."></textarea>
+              <fieldset class="swatches">
+                <legend>쪽지 색</legend>
+                {NOTE_COLORS.map((name, i) => (
+                  <label class={`color${i}`}>
+                    <input type="radio" name="color" value={String(i)} checked={i === 0} />
+                    <span>{name}</span>
+                  </label>
+                ))}
+              </fieldset>
               <p class="hint">
                 <span>
                   앞으로 {props.remaining}개 더 남길 수 있어요 (최대 {COMMENTS_PER_USER}개)
@@ -166,7 +200,7 @@ export function Paper(props: {
                 </span>
               </p>
               <p class="form-error" role="alert"></p>
-              <button class="button wide">응원 남기기</button>
+              <button class="button wide">롤링페이퍼에 붙이기</button>
               <small>전화번호, 주소 같은 개인정보와 링크, 심한 욕설은 올릴 수 없어요.</small>
             </form>
           ) : (
@@ -174,6 +208,7 @@ export function Paper(props: {
           )}
         </Panel>
       )}
+      </div>
     </>
   );
 }

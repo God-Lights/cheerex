@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { NO_DEADLINE } from '../src/period';
 import { call, env, login, useMockGl } from './helpers';
 
 useMockGl();
@@ -72,6 +73,30 @@ describe('관리자', () => {
     expect(html).toMatch(/team team-other"><small>현 구단<\/small><b>요미우리 자이언츠/);
     expect((await register(admin, photo(), { to_team: '__other' })).status).toBe(400);
     expect((await register(admin, photo(), { to_team: '' })).status).toBe(400);
+  });
+
+  it('모든 응원은 이적일 다음에 오는 개막일에 마감하고, 개막일을 바꾸면 다시 계산한다', async () => {
+    const admin = login('admin-id');
+    const end = (d: string) => Date.parse(`${d}T23:59:59.999+09:00`);
+    const make = async (transfer_date: string) => {
+      const res = await register(admin, photo(), { transfer_date, contract: '4년 80억원 (FA)' });
+      return Number((await res.json<{ redirect: string }>()).redirect.slice(3));
+    };
+    const closes = async (id: number) => (await env.DB.prepare('SELECT closes_at FROM transfers WHERE id = ?').bind(id).first<{ closes_at: number }>())!.closes_at;
+    const winter = await make('2026-11-20');
+    const season = await make('2027-03-27');
+    expect(await closes(winter)).toBe(end('2027-03-27'));
+    expect(await closes(season)).toBe(NO_DEADLINE);
+    expect(await (await call(`/t/${winter}`)).text()).toContain('4년 80억원 (FA)');
+
+    await call('/admin/openings', { token: admin, form: { date: '2028-03-25' } });
+    expect(await closes(season)).toBe(end('2028-03-25'));
+    expect(await closes(winter)).toBe(end('2027-03-27'));
+    await call('/admin/openings/delete', { token: admin, form: { date: '2027-03-27' } });
+    expect(await closes(winter)).toBe(end('2028-03-25'));
+
+    expect((await call('/admin/openings', { token: admin, form: { date: '2027-02-30' } })).status).toBe(400);
+    expect((await call('/admin/openings', { token: login(), form: { date: '2029-03-24' } })).status).toBe(403);
   });
 
   it('등록되지 않은 사진 키는 내보내지 않는다', async () => {
