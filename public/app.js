@@ -85,48 +85,71 @@ if (hero) {
   const pin = hero.querySelector('.pin');
   const frame = hero.querySelector('.frame');
   const image = frame.querySelector('img');
-  const name = hero.querySelector('h1');
   const bye = hero.querySelector('.bye');
-  const facts = hero.querySelector('.facts > div');
+  const name = hero.querySelector('h1');
+  const cta = hero.querySelector('.cta');
+  const facts = hero.querySelector('.facts');
   const narrow = matchMedia('(max-width: 719px)');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
+  let size = null;
   let queued = false;
-  const stop = () => {
-    hero.classList.remove('animate', 'scrolled');
-    hero.style.removeProperty('--p');
-    frame.style.removeProperty('--w');
-  };
-  const draw = () => {
-    queued = false;
-    if (!narrow.matches || still.matches) return stop();
-    hero.classList.add('animate');
+
+  // 크기는 여기서만 잰다. 스크롤 중에는 배치를 건드리지 않고 transform 과 opacity 만 바꿔야 휴대폰에서 끊기지 않는다.
+  const measure = () => {
+    size = null;
+    for (const element of [frame, bye, name, cta, facts]) element.removeAttribute('style');
+    hero.classList.toggle('animate', narrow.matches && !still.matches);
+    if (!hero.classList.contains('animate')) return;
     const factsHeight = facts.offsetHeight;
     // 다 내렸을 때 사진에 남는 높이. 너무 낮은 화면(가로 모드 등)에서는 움직이지 않는다.
     const space = pin.offsetHeight - factsHeight - name.offsetHeight - 14;
-    if (space < 170) return stop();
-    const room = hero.offsetHeight - pin.offsetHeight;
-    const p = Math.min(1, Math.max(0, scrollY / room));
-    hero.style.setProperty('--p', p.toFixed(3));
-    hero.style.setProperty('--facts-h', `${factsHeight}px`);
-    hero.classList.toggle('scrolled', p > 0.2);
+    if (space < 170) return hero.classList.remove('animate');
     if (!image.naturalWidth) return;
-    // 사진은 자르지 않고 너비만 줄여서 높이가 따라 줄게 한다.
-    const full = hero.clientWidth;
     const widthFor = (height) => (height * image.naturalWidth) / image.naturalHeight;
     // 낮은 화면이나 세로로 긴 사진은 처음부터 줄여서, 사진 아래 이름과 응원 버튼(70px 이상)이 첫 화면에 보이게 한다.
-    const titleRow = Math.max(70, name.offsetHeight + bye.scrollHeight + 6);
-    const start = Math.min(full, widthFor(pin.offsetHeight - hero.offsetTop - titleRow));
-    const end = Math.min(start, widthFor(space));
-    frame.style.setProperty('--w', `${(start - (start - end) * p).toFixed(1)}px`);
+    const titleRow = Math.max(70, name.parentElement.offsetHeight);
+    const start = Math.min(pin.clientWidth, widthFor(pin.offsetHeight - hero.offsetTop - titleRow));
+    frame.style.width = `${start}px`;
+    const scale = Math.min(start, widthFor(space)) / start;
+    const photoEnd = frame.offsetHeight * scale;
+    size = {
+      room: hero.offsetHeight - pin.offsetHeight,
+      scale,
+      shrink: frame.offsetHeight - photoEnd,
+      nameX: pin.clientWidth / 2 - (name.offsetLeft + name.offsetWidth / 2),
+      nameY: photoEnd + 4 - name.offsetTop,
+      factsY: photoEnd + 6 + name.offsetHeight - facts.offsetTop,
+    };
+  };
+
+  const draw = () => {
+    queued = false;
+    if (!size) return;
+    const p = Math.min(1, Math.max(0, scrollY / size.room));
+    const fade = Math.max(0, 1 - p * 5);
+    const up = `translate3d(0, ${-size.shrink * p}px, 0)`;
+    frame.style.transform = `scale(${1 - (1 - size.scale) * p})`;
+    bye.style.transform = up;
+    bye.style.opacity = fade;
+    cta.style.transform = up;
+    cta.style.opacity = fade;
+    cta.style.visibility = fade ? 'visible' : 'hidden';
+    name.style.transform = `translate3d(${size.nameX * p}px, ${size.nameY * p}px, 0)`;
+    facts.style.transform = `translate3d(0, ${size.factsY * p}px, 0)`;
+    facts.style.opacity = Math.min(1, Math.max(0, p * 1.6 - 0.3));
   };
   const later = () => {
     if (!queued) requestAnimationFrame(draw);
     queued = true;
   };
+  const reset = () => {
+    measure();
+    draw();
+  };
   addEventListener('scroll', later, { passive: true });
-  addEventListener('resize', later);
-  image.addEventListener('load', later);
-  draw();
+  addEventListener('resize', reset);
+  image.addEventListener('load', reset);
+  reset();
   hero.querySelector('[data-open-tab]').addEventListener('click', (event) => {
     event.preventDefault();
     const tab = document.getElementById(`tab-${event.currentTarget.dataset.openTab}`);
