@@ -7,6 +7,7 @@ import { archivedCards, COMMENTS_PER_USER, countMine, getPlayer, getTransfer, my
 import type { AppEnv } from './env';
 import { idParam } from './forms';
 import { Cards, page } from './views/layout';
+import { matchupClass } from './teams';
 import { Paper } from './views/paper';
 
 const app = new Hono<AppEnv>();
@@ -57,11 +58,11 @@ app.get('/', async (c) =>
     <>
       <section class="hero">
         <h1>
-          떠나는 선수에게
+          GOOD BYE,
           <br />
-          마지막 응원을
+          AND WELCOME
         </h1>
-        <p>이적 후 5개월 동안 남긴 응원이 한 장의 롤링페이퍼로 보관돼요.</p>
+        <p>다음 개막일까지 남긴 응원이 한 장의 롤링페이퍼로 보관돼요.</p>
       </section>
       <h2>지금 응원할 수 있는 선수</h2>
       <Cards cards={await openCards(c.env.DB)} empty="지금 응원을 받는 선수가 없어요." />
@@ -102,6 +103,7 @@ app.get('/t/:id', async (c) => {
       title: `${player.name} 응원 롤링페이퍼`,
       description: `${transfer.from_team} → ${transfer.to_team}. ${player.name} 선수에게 응원을 남겨 주세요.`,
       image: `${c.env.APP_ORIGIN}/photos/${player.photo_key}`,
+      bodyClass: matchupClass(transfer.from_team, transfer.to_team),
     },
     <Paper
       player={player}

@@ -1,10 +1,10 @@
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { isAdmin, loginUrl } from './auth';
-import { getPlayer, getTransfer, moderationQueue, restoreComment, type Player, type Transfer } from './db';
+import { getPlayer, getTransfer, moderationQueue, openingDays, recomputeDeadlines, restoreComment, type Player, type Transfer } from './db';
 import type { AppEnv } from './env';
 import { fail, formData, idParam, text } from './forms';
-import { closesAt, parseDate } from './period';
+import { parseDate } from './period';
 import { PHOTO_MAX, sniffImage } from './photo';
 import { OTHER_TEAM } from './teams';
 import { AdminHome, AdminPlayer, TRANSFER_TYPES } from './views/admin';
@@ -73,7 +73,12 @@ admin.get('/', async (c) => {
   return page(
     c,
     { title: '관리' },
-    <AdminHome players={players.results} reports={await moderationQueue(c.env.DB)} tab={tab === 'players' || tab === 'reports' ? tab : 'new'} />,
+    <AdminHome
+      players={players.results}
+      reports={await moderationQueue(c.env.DB)}
+      openings={await openingDays(c.env.DB)}
+      tab={tab === 'players' || tab === 'reports' || tab === 'openings' ? tab : 'new'}
+    />,
   );
 });
 
@@ -107,9 +112,10 @@ admin.post('/players', async (c) => {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(player.name, player.sport, player.position, player.back_number, player.bats_throws, player.birth_date, player.bio, player.photo_credit, photo.key, now, now),
     c.env.DB.prepare(
-      `INSERT INTO transfers (player_id, from_team, to_team, type, transfer_date, closes_at, created_at)
-       SELECT id, ?, ?, ?, ?, ?, ? FROM players WHERE photo_key = ?`,
-    ).bind(t.from_team, t.to_team, t.type, t.transfer_date, t.closes_at, now, photo.key),
+      `INSERT INTO transfers (player_id, from_team, to_team, type, transfer_date, contract, closes_at, created_at)
+       SELECT id, ?, ?, ?, ?, ?, 0, ? FROM players WHERE photo_key = ?`,
+    ).bind(t.from_team, t.to_team, t.type, t.transfer_date, t.contract, now, photo.key),
+    recomputeDeadlines(c.env.DB),
   ]);
   return c.json({ ok: true, redirect: `/t/${r.meta.last_row_id}` }, 201);
 });
@@ -144,11 +150,13 @@ function readTransfer(form: FormData) {
     to_team: readTeam(form, 'to_team'),
     type: text(form, 'type'),
     transfer_date: text(form, 'transfer_date'),
+    contract: text(form, 'contract'),
   };
   if (!t.from_team || !t.to_team || t.from_team.length > 40 || t.to_team.length > 40) return '팀 이름을 확인해 주세요.';
   if (!TRANSFER_TYPES.includes(t.type)) return '이적 유형을 골라 주세요.';
   if (!parseDate(t.transfer_date)) return '이적일을 확인해 주세요.';
-  return { ...t, closes_at: closesAt(t.transfer_date) };
+  if (t.contract.length > 40) return '계약 정보는 40자까지 쓸 수 있어요.';
+  return t;
 }
 
 admin.post('/players/:id/transfers', async (c) => {
@@ -156,11 +164,12 @@ admin.post('/players/:id/transfers', async (c) => {
   if (!player) return fail(c, '선수를 찾을 수 없어요.', 404);
   const t = readTransfer(await formData(c));
   if (typeof t === 'string') return fail(c, t);
-  const r = await c.env.DB.prepare(
-    'INSERT INTO transfers (player_id, from_team, to_team, type, transfer_date, closes_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-  )
-    .bind(player.id, t.from_team, t.to_team, t.type, t.transfer_date, t.closes_at, Date.now())
-    .run();
+  const [r] = await c.env.DB.batch([
+    c.env.DB.prepare(
+      'INSERT INTO transfers (player_id, from_team, to_team, type, transfer_date, contract, closes_at, created_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?)',
+    ).bind(player.id, t.from_team, t.to_team, t.type, t.transfer_date, t.contract, Date.now()),
+    recomputeDeadlines(c.env.DB),
+  ]);
   return c.json({ ok: true, redirect: `/t/${r.meta.last_row_id}` }, 201);
 });
 
@@ -169,9 +178,25 @@ admin.post('/transfers/:id', async (c) => {
   if (!current) return fail(c, '이적 정보를 찾을 수 없어요.', 404);
   const t = readTransfer(await formData(c));
   if (typeof t === 'string') return fail(c, t);
-  await c.env.DB.prepare('UPDATE transfers SET from_team = ?, to_team = ?, type = ?, transfer_date = ?, closes_at = ? WHERE id = ?')
-    .bind(t.from_team, t.to_team, t.type, t.transfer_date, t.closes_at, current.id)
-    .run();
+  await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE transfers SET from_team = ?, to_team = ?, type = ?, transfer_date = ?, contract = ? WHERE id = ?').bind(
+      t.from_team, t.to_team, t.type, t.transfer_date, t.contract, current.id,
+    ),
+    recomputeDeadlines(c.env.DB),
+  ]);
+  return c.json({ ok: true });
+});
+
+admin.post('/openings', async (c) => {
+  const date = text(await formData(c), 'date');
+  if (!parseDate(date)) return fail(c, '개막일을 확인해 주세요.');
+  await c.env.DB.batch([c.env.DB.prepare('INSERT OR IGNORE INTO openings (date) VALUES (?)').bind(date), recomputeDeadlines(c.env.DB)]);
+  return c.json({ ok: true });
+});
+
+admin.post('/openings/delete', async (c) => {
+  const date = text(await formData(c), 'date');
+  await c.env.DB.batch([c.env.DB.prepare('DELETE FROM openings WHERE date = ?').bind(date), recomputeDeadlines(c.env.DB)]);
   return c.json({ ok: true });
 });
 

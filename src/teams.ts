@@ -21,4 +21,6 @@ const lookup = new Map(TEAMS.flatMap((t) => [t.name, ...t.aliases].map((n) => [k
 
 export const findTeam = (name: string) => lookup.get(key(name));
 
+export const matchupClass = (from: string, to: string) => `matchup from-${findTeam(from)?.id ?? 'other'} to-${findTeam(to)?.id ?? 'other'}`;
+
 export const teamClass = (name: string) => `team-${findTeam(name)?.id ?? 'other'}`;

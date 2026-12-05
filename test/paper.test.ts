@@ -37,6 +37,14 @@ describe('롤링페이퍼', () => {
     expect(html).not.toMatch(/\p{Extended_Pictographic}/u);
   });
 
+  it('고른 쪽지 색을 저장하고 없는 색은 거부한다', async () => {
+    const id = await seedTransfer();
+    const write = (color: string) => call(`/api/transfers/${id}/comments`, { token: login(), form: { body: '응원', color } });
+    expect((await write('3')).status).toBe(201);
+    expect(await (await call(`/t/${id}`)).text()).toContain('note color3');
+    for (const bad of ['5', '-1', 'red']) expect((await write(bad)).status).toBe(400);
+  });
+
   it('1인 3개까지, 삭제하면 다시 쓸 수 있다', async () => {
     const id = await seedTransfer();
     const token = login();
@@ -48,10 +56,10 @@ describe('롤링페이퍼', () => {
     expect((await post(id, token)).status).toBe(201);
   });
 
-  it('빈 글, 500자 초과, 개인정보는 거부한다', async () => {
+  it('빈 글, 150자 초과, 개인정보는 거부한다', async () => {
     const id = await seedTransfer();
     const token = login();
-    for (const body of ['   ', '가'.repeat(501), '연락해 010-1234-5678']) {
+    for (const body of ['   ', '가'.repeat(151), '연락해 010-1234-5678']) {
       expect((await post(id, token, body)).status).toBe(400);
     }
   });
@@ -114,11 +122,11 @@ describe('롤링페이퍼', () => {
   it('마감 후에는 작성·수정·추천이 닫히고 삭제와 신고는 된다', async () => {
     const id = await seedTransfer('2026-09-30');
     vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2027-02-28T23:59:00+09:00'));
+    vi.setSystemTime(new Date('2027-03-27T23:59:00+09:00'));
     const author = login();
     expect((await post(id, author)).status).toBe(201);
     const c = await lastComment();
-    vi.setSystemTime(new Date('2027-03-01T00:00:00+09:00'));
+    vi.setSystemTime(new Date('2027-03-28T00:00:00+09:00'));
     const fan = login();
     expect((await post(id, fan)).status).toBe(403);
     expect((await act(c.id, 'edit', author, { body: '수정' })).status).toBe(403);

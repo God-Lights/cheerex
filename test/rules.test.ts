@@ -1,19 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { blockReason } from '../src/filter';
-import { closesAt } from '../src/period';
+import { dDay, NO_DEADLINE, transferDateText } from '../src/period';
 import { TEAMS, teamClass } from '../src/teams';
 
-describe('응원 기간', () => {
-  const kst = (s: string) => Date.parse(`${s}T23:59:59.999+09:00`);
-  it.each([
-    ['2026-12-04', '2027-05-04'],
-    ['2026-09-30', '2027-02-28'],
-    ['2027-09-30', '2028-02-29'],
-    ['2026-08-31', '2027-01-31'],
-    ['2026-01-31', '2026-06-30'],
-  ])('%s 이적은 %s 까지', (from, to) => expect(closesAt(from)).toBe(kst(to)));
-
-  it('잘못된 날짜는 거부한다', () => expect(() => closesAt('2026-02-30')).toThrow());
+describe('날짜 표시', () => {
+  const now = Date.parse('2026-12-05T12:00:00+09:00');
+  it('이적일로부터 지난 날을 보여준다', () => expect(transferDateText('2026-11-20', now)).toBe('2026년 11월 20일 (D+15)'));
+  it('개막일이 없으면 미정으로 보여준다', () => expect(dDay(NO_DEADLINE, now)).toBe('개막일 미정'));
 });
 
 describe('글 필터', () => {

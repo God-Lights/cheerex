@@ -8,7 +8,7 @@ import { Teams } from './teams';
 
 const isCurrent = (path: string, href: string) => (href === '/' ? path === '/' : path.startsWith(href));
 
-type Meta = { title?: string; description?: string; image?: string };
+type Meta = { title?: string; description?: string; image?: string; bodyClass?: string };
 
 export function page(c: Context<AppEnv>, meta: Meta, body: Child, status: 200 | 401 | 403 | 404 = 200) {
   const user = c.get('user');
@@ -36,7 +36,7 @@ export function page(c: Context<AppEnv>, meta: Meta, body: Child, status: 200 | 
         <link rel="stylesheet" href="/style.css" />
         <script src="/app.js" defer></script>
       </head>
-      <body>
+      <body class={meta.bodyClass}>
         <header class="top">
           <a class="logo" href="/">Cheer To My Ex</a>
           {user ? (

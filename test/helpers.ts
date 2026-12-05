@@ -3,7 +3,8 @@ import { afterEach, beforeEach, vi } from 'vitest';
 import { clearSessionCache } from '../src/auth';
 import type { Env, User } from '../src/env';
 import app from '../src/index';
-import { closesAt, kstDate } from '../src/period';
+import { recomputeDeadlines } from '../src/db';
+import { kstDate, NO_DEADLINE } from '../src/period';
 
 export const ORIGIN = 'https://cheerex.officialgl.com';
 export const env = testEnv as unknown as Env;
@@ -54,7 +55,9 @@ export async function call(path: string, o: Options = {}, bindings: Partial<Env>
   return app.request(ORIGIN + path, { method, headers, body }, { ...env, ...bindings });
 }
 
-export async function seedTransfer(transferDate = kstDate(Date.now())) {
+/** 날짜를 주지 않으면 마감 없는 이적을 만든다. 날짜를 주면 개막일 규칙으로 마감을 계산한다. */
+export async function seedTransfer(date?: string) {
+  const transferDate = date ?? kstDate(Date.now());
   const now = Date.now();
   const key = `${crypto.randomUUID()}.png`;
   const player = await env.DB.prepare(
@@ -63,7 +66,8 @@ export async function seedTransfer(transferDate = kstDate(Date.now())) {
   const t = await env.DB.prepare(
     `INSERT INTO transfers (player_id, from_team, to_team, type, transfer_date, closes_at, created_at)
      VALUES (?, '이전팀', '새팀', 'FA', ?, ?, ?)`,
-  ).bind(player.meta.last_row_id, transferDate, closesAt(transferDate), now).run();
+  ).bind(player.meta.last_row_id, transferDate, NO_DEADLINE, now).run();
+  if (date) await recomputeDeadlines(env.DB).run();
   return t.meta.last_row_id;
 }
 
