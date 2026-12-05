@@ -109,8 +109,9 @@ button:disabled { opacity: .5; }
 .matchup .top { background: transparent; }
 .matchup footer { color: var(--white); }
 /* 사진은 화면 폭에 꽉 채우고 원래 비율 그대로 보여준다. 자르거나 글자로 덮지 않는다 */
-.hero-player { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; margin: 0 -16px; color: var(--white); text-align: center; text-shadow: 0 1px 6px rgb(0 0 0 / .45); }
-.frame { position: relative; }
+.hero-player { --p: 0; margin: 0 -16px; color: var(--white); text-align: center; text-shadow: 0 1px 6px rgb(0 0 0 / .45); }
+.pin { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; align-items: center; }
+.frame { position: relative; width: var(--w, 100%); margin-inline: auto; }
 .frame img { display: block; width: 100%; height: auto; }
 .dday { position: absolute; left: 12px; top: 12px; padding: 8px 18px; background: var(--white); color: var(--ink); border-radius: 10px; font-size: 1.35rem; font-weight: 900; text-shadow: none; font-variant-numeric: tabular-nums; }
 .shot, .facts { grid-column: 1 / -1; }
@@ -120,7 +121,8 @@ button:disabled { opacity: .5; }
 .hero-player h1 { margin: 0; font-size: clamp(2.1rem, 10vw, 3rem); font-weight: 900; line-height: 1.15; }
 .matchup .top { min-height: 48px; }
 .matchup .top .button.small { min-height: 36px; }
-.facts { padding: 14px 12px 4px; }
+.facts { padding: 0 12px; }
+.facts > div { padding: 14px 0 4px; }
 .hero-player .teams { grid-template-columns: 1fr 1fr; gap: 0; margin: 0; border: 2px solid var(--white); border-radius: 14px; overflow: hidden; text-shadow: none; }
 .hero-player .team { min-height: 84px; padding: 12px 8px; border-radius: 0; align-items: center; }
 .hero-player .team + .team { border-left: 2px solid var(--white); }
@@ -130,6 +132,19 @@ button:disabled { opacity: .5; }
 .deal { margin: 2px 0; font-size: clamp(1.9rem, 10vw, 2.8rem); font-weight: 900; line-height: 1.3; }
 .period { margin: 6px 0 0; font-size: 1.05rem; font-weight: 600; }
 .cta { display: grid; place-items: center; max-width: 8.4em; min-height: 64px; margin: 6px 12px 0 0; padding: 6px 14px; background: var(--white); color: #000; border-radius: 14px; font-size: 1.1rem; font-weight: 900; line-height: 1.3; text-align: center; text-decoration: none; text-shadow: none; box-shadow: 0 6px 18px rgb(0 0 0 / .35); }
+
+/* 휴대폰 움직임: 화면에 고정한 채 스크롤 진행도 --p 에 따라 사진은 비율 그대로 작아지고(--w),
+   인사말은 접히고 이적 정보가 펼쳐진다. 쓰기 버튼은 내리면 사라진다. 클래스는 app.js 가 붙인다 */
+.hero-player.animate { --pin-h: calc(100vh - var(--nav-h)); height: calc(var(--pin-h) + 36vh); }
+@supports (height: 100svh) { .hero-player.animate { --pin-h: calc(100svh - var(--nav-h) - env(safe-area-inset-bottom)); height: calc(var(--pin-h) + 36svh); } }
+.hero-player.animate .pin { position: sticky; top: 0; height: var(--pin-h); }
+.hero-player.animate .bye { max-height: calc((1 - var(--p)) * 4em); opacity: calc(1 - var(--p) * 2); overflow: hidden; }
+.hero-player.animate .facts { max-height: calc(var(--p) * var(--facts-h, 20rem)); opacity: calc(var(--p) * 1.6 - .3); overflow: hidden; }
+.hero-player.animate .dday { font-size: calc(1.35rem - var(--p) * .35rem); }
+.hero-player.animate .cta { opacity: calc(1 - var(--p) * 5); }
+.hero-player.scrolled .cta { display: none; }
+.hero-player.scrolled .title { grid-column: 1 / -1; text-align: center; }
+.hero-player.scrolled .frame img { border-radius: 0 0 14px 14px; }
 
 #board { scroll-margin-top: 0; }
 .matchup .info { text-shadow: none; }
@@ -258,7 +273,8 @@ code { font-size: .85rem; user-select: all; }
 
 /* PC: 왼쪽에 사진 전체, 오른쪽에 인사말과 이적 정보 */
 @media (min-width: 960px) {
-  .hero-player { display: grid; grid-template-columns: auto minmax(340px, 420px); grid-template-rows: 1fr auto 1fr; justify-content: center; align-items: center; column-gap: 32px; max-width: none; margin: 0; }
+  .hero-player { max-width: none; margin: 0; }
+  .pin { grid-template-columns: auto minmax(340px, 420px); grid-template-rows: 1fr auto 1fr; justify-content: center; align-content: normal; align-items: center; column-gap: 32px; }
   .shot { grid-column: 1; grid-row: 1 / 4; }
   .frame { width: fit-content; }
   .frame img { width: auto; max-width: min(480px, 46vw); max-height: max(480px, calc(100vh - 150px)); }
@@ -266,6 +282,7 @@ code { font-size: .85rem; user-select: all; }
   .title .bye { font-size: 1.5rem; }
   .title h1 { font-size: 3.4rem; }
   .facts { grid-column: 2; grid-row: 2; padding: 0; }
+  .facts > div { padding: 0; }
   .cta { grid-column: 2; grid-row: 3; align-self: start; max-width: none; margin: 20px 0 0; font-size: 1.3rem; }
   #board { max-width: 960px; }
   .matchup .paper { columns: 3; }
