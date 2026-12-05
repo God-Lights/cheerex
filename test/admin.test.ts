@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NO_DEADLINE } from '../src/period';
-import { call, env, login, useMockGl } from './helpers';
+import { call, env, login, useMockGl, view } from './helpers';
 
 useMockGl();
 
@@ -9,6 +9,8 @@ const photo = (bytes: Uint8Array = PNG) => new File([bytes], 'p.png', { type: 'i
 const transfer = { from_team: 'C팀', to_team: 'A팀', type: 'FA', transfer_date: '2098-12-01' };
 const register = (token: string, file: File, extra: Record<string, string> = {}) =>
   call('/admin/players', { token, form: { name: '김선수', sport: '야구', ...transfer, ...extra, photo: file } });
+
+const lastTransfer = async () => (await env.DB.prepare('SELECT MAX(id) AS id FROM transfers').first<{ id: number }>())!.id;
 
 describe('관리자', () => {
   it('관리자가 아니면 거부한다', async () => {
@@ -27,8 +29,9 @@ describe('관리자', () => {
     const created = await register(admin, photo());
     expect(created.status).toBe(201);
     const first = (await created.json<{ redirect: string }>()).redirect;
+    expect(decodeURIComponent(first)).toMatch(/^\/김선수(-\d+)?$/);
     expect(await (await call(first)).text()).toContain('2098-12-01');
-    const row = await env.DB.prepare('SELECT player_id FROM transfers WHERE id = ?').bind(Number(first.slice(3))).first<{ player_id: number }>();
+    const row = await env.DB.prepare('SELECT player_id FROM transfers WHERE id = ?').bind(await lastTransfer()).first<{ player_id: number }>();
     const redirect = `/admin/players/${row!.player_id}`;
     const res = await call(`${redirect}/transfers`, {
       token: admin,
@@ -80,14 +83,15 @@ describe('관리자', () => {
     const end = (d: string) => Date.parse(`${d}T23:59:59.999+09:00`);
     const make = async (transfer_date: string) => {
       const res = await register(admin, photo(), { transfer_date, contract: '4년 80억원 (FA)' });
-      return Number((await res.json<{ redirect: string }>()).redirect.slice(3));
+      expect(res.status).toBe(201);
+      return lastTransfer();
     };
     const closes = async (id: number) => (await env.DB.prepare('SELECT closes_at FROM transfers WHERE id = ?').bind(id).first<{ closes_at: number }>())!.closes_at;
     const winter = await make('2026-11-20');
     const season = await make('2027-03-27');
     expect(await closes(winter)).toBe(end('2027-03-27'));
     expect(await closes(season)).toBe(NO_DEADLINE);
-    expect(await (await call(`/t/${winter}`)).text()).toContain('4년 80억원 (FA)');
+    expect(await (await view(winter)).text()).toContain('4년 80억원 (FA)');
 
     await call('/admin/openings', { token: admin, form: { date: '2028-03-25' } });
     expect(await closes(season)).toBe(end('2028-03-25'));

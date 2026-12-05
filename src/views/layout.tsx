@@ -71,7 +71,7 @@ export function Cards({ cards, empty }: { cards: Card[]; empty: string }) {
     <ul class="cards">
       {cards.map((card) => (
         <li>
-          <a href={`/t/${card.id}`}>
+          <a href={card.path}>
             <div class="photo">
               <img src={`/photos/${card.photo_key}`} alt="" loading="lazy" />
               <span class="badge">{isOpen(card.closes_at) ? dDay(card.closes_at) : '보관'}</span>

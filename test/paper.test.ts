@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { rollingPaper } from '../src/db';
-import { call, env, lastComment, login, post, seedTransfer, useMockGl } from './helpers';
+import { call, env, lastComment, login, post, seedTransfer, useMockGl, view } from './helpers';
 
 useMockGl();
 
@@ -11,7 +11,7 @@ describe('롤링페이퍼', () => {
   it('작성하고 본문은 이스케이프해서 보여준다', async () => {
     const id = await seedTransfer();
     expect((await post(id, login(), '<script>alert(1)</script> 화이팅')).status).toBe(201);
-    const html = await (await call(`/t/${id}`)).text();
+    const html = await (await view(id)).text();
     expect(html).toContain('&lt;script&gt;');
     expect(html).not.toContain('<script>alert');
   });
@@ -20,20 +20,21 @@ describe('롤링페이퍼', () => {
     const id = await seedTransfer();
     const token = login();
     const panel = (html: string, name: string) => new RegExp(`<section[^>]*id="panel-${name}"[^>]*>`).exec(html)![0];
-    const paper = await (await call(`/t/${id}`, { token })).text();
+    const paper = await (await view(id, '', { token })).text();
     expect(panel(paper, 'paper')).not.toContain('hidden');
     expect(panel(paper, 'write')).toContain('hidden');
-    const write = await (await call(`/t/${id}?tab=write`, { token })).text();
+    const write = await (await view(id, '?tab=write', { token })).text();
     expect(panel(write, 'write')).not.toContain('hidden');
     expect(panel(write, 'paper')).toContain('hidden');
     const created = await (await post(id, token)).json<{ redirect: string }>();
-    expect(created.redirect).toMatch(new RegExp(`^/t/${id}\\?new=(\\d+)#c\\1$`));
+    expect(created.redirect).toMatch(/^\/%[0-9A-F%]+(-\d+)?\?new=(\d+)#c\2$/);
+    expect((await call(created.redirect)).status).toBe(200);
   });
 
   it('화면에 이모지를 쓰지 않는다', async () => {
     const id = await seedTransfer();
     await post(id, login());
-    const html = await (await call(`/t/${id}`, { token: login() })).text();
+    const html = await (await view(id, '', { token: login() })).text();
     expect(html).not.toMatch(/\p{Extended_Pictographic}/u);
   });
 
@@ -41,7 +42,7 @@ describe('롤링페이퍼', () => {
     const id = await seedTransfer();
     const write = (color: string) => call(`/api/transfers/${id}/comments`, { token: login(), form: { body: '응원', color } });
     expect((await write('3')).status).toBe(201);
-    expect(await (await call(`/t/${id}`)).text()).toContain('note color3');
+    expect(await (await view(id)).text()).toContain('note color3');
     for (const bad of ['5', '-1', 'red']) expect((await write(bad)).status).toBe(400);
   });
 
@@ -112,7 +113,7 @@ describe('롤링페이퍼', () => {
     expect((await lastComment()).status).toBe('visible');
     for (let i = 0; i < 4; i++) await act(c.id, 'report', login());
     expect((await lastComment()).status).toBe('hidden');
-    expect(await (await call(`/t/${id}`)).text()).not.toContain('신고 대상 글');
+    expect(await (await view(id)).text()).not.toContain('신고 대상 글');
     const admin = login('admin-id');
     expect(await (await call('/admin', { token: admin })).text()).toContain('신고 대상 글');
     await call(`/admin/comments/${c.id}/restore`, { token: admin, method: 'POST' });
@@ -131,8 +132,8 @@ describe('롤링페이퍼', () => {
     expect((await post(id, fan)).status).toBe(403);
     expect((await act(c.id, 'edit', author, { body: '수정' })).status).toBe(403);
     expect((await act(c.id, 'recommend', fan)).status).toBe(403);
-    expect(await (await call(`/t/${id}`)).text()).toContain('보관됨');
-    expect(await (await call('/archive?q=홍길')).text()).toContain(`/t/${id}`);
+    expect(await (await view(id)).text()).toContain('보관됨');
+    expect(await (await call('/archive?q=홍길')).text()).toContain(`href="${(await call(`/t/${id}`)).headers.get('Location')}"`);
     expect((await act(c.id, 'report', fan)).status).toBe(200);
     expect((await act(c.id, 'delete', author)).status).toBe(200);
   });

@@ -1,4 +1,5 @@
 import { NO_DEADLINE } from './period';
+import { slugPath, transferSlugs } from './slug';
 
 export const REPORT_LIMIT = 5;
 export const COMMENTS_PER_USER = 3;
@@ -29,7 +30,12 @@ export type Transfer = {
   contract: string;
 };
 
-export type Card = Transfer & { name: string; position: string; photo_key: string; sport: string; messages: number };
+export type Card = Transfer & { name: string; position: string; photo_key: string; sport: string; messages: number; path: string };
+
+async function withPaths(db: D1Database, cards: Omit<Card, 'path'>[]): Promise<Card[]> {
+  const slugs = await transferSlugs(db);
+  return cards.map((card) => ({ ...card, path: slugPath(slugs.get(card.id)!) }));
+}
 
 export type Comment = {
   id: number;
@@ -69,7 +75,7 @@ export async function openingDays(db: D1Database) {
 
 export async function openCards(db: D1Database) {
   const r = await db.prepare(`${CARD} WHERE t.closes_at >= ? ORDER BY t.closes_at, t.id`).bind(Date.now()).all<Card>();
-  return r.results;
+  return withPaths(db, r.results);
 }
 
 export async function archivedCards(db: D1Database, query: string) {
@@ -82,7 +88,7 @@ export async function archivedCards(db: D1Database, query: string) {
     )
     .bind(Date.now(), like)
     .all<Card>();
-  return r.results;
+  return withPaths(db, r.results);
 }
 
 export const getPlayer = (db: D1Database, id: number) =>
