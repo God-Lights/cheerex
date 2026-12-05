@@ -136,8 +136,8 @@ button:disabled { opacity: .5; }
 /* 휴대폰 움직임: 화면에 고정한 채 조금 내리면 사진은 비율 그대로 작아지고, 인사말과 응원 버튼은 사라지며
    이름은 가운데로, 이적 정보는 아래에서 올라온다. 맨 위로 올리면 되돌아간다.
    클래스와 위치 값(--scale 등)은 app.js 가 넣는다 */
-.hero-player.animate { --pin-h: calc(100vh - var(--nav-h)); height: calc(var(--pin-h) + 36vh); }
-@supports (height: 100svh) { .hero-player.animate { --pin-h: calc(100svh - var(--nav-h) - env(safe-area-inset-bottom)); height: calc(var(--pin-h) + 36svh); } }
+.hero-player.animate { --pin-h: calc(100vh - var(--nav-h)); height: calc(var(--pin-h) + 12vh); }
+@supports (height: 100svh) { .hero-player.animate { --pin-h: calc(100svh - var(--nav-h) - env(safe-area-inset-bottom)); height: calc(var(--pin-h) + 12svh); } }
 .hero-player.animate .pin { position: sticky; top: 0; height: var(--pin-h); }
 .hero-player.animate h1 { width: fit-content; max-width: 100%; }
 .hero-player.animate .frame { transform-origin: top center; }

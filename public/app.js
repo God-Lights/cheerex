@@ -91,9 +91,10 @@ if (hero) {
   const narrow = matchMedia('(max-width: 719px)');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   let measured = false;
+  let start = 0; // 이 위치를 지나 내리면 펼친다
 
   // 머리글이 거의 올라가 화면이 고정되기 직전에 펼친다. 더 일찍 펼치면 마감일 줄이 하단 메뉴에 걸린다.
-  const toggle = () => hero.classList.toggle('compact', measured && scrollY > hero.offsetTop - 8);
+  const toggle = () => hero.classList.toggle('compact', measured && scrollY > start);
 
   const stop = () => {
     measured = false;
@@ -114,9 +115,9 @@ if (hero) {
     const widthFor = (height) => (height * image.naturalWidth) / image.naturalHeight;
     // 낮은 화면이나 세로로 긴 사진은 처음부터 줄여서, 사진 아래 이름과 응원 버튼(70px 이상)이 첫 화면에 보이게 한다.
     const titleRow = Math.max(70, name.parentElement.offsetHeight);
-    const start = Math.min(pin.clientWidth, widthFor(pin.offsetHeight - hero.offsetTop - titleRow));
-    frame.style.width = `${start}px`;
-    const scale = Math.min(start, widthFor(space)) / start;
+    const width = Math.min(pin.clientWidth, widthFor(pin.offsetHeight - hero.offsetTop - titleRow));
+    frame.style.width = `${width}px`;
+    const scale = Math.min(width, widthFor(space)) / width;
     const photoEnd = frame.offsetHeight * scale;
     const set = (key, value) => hero.style.setProperty(key, value);
     set('--scale', scale);
@@ -124,6 +125,7 @@ if (hero) {
     set('--name-x', `${pin.clientWidth / 2 - (name.offsetLeft + name.offsetWidth / 2)}px`);
     set('--name-y', `${photoEnd + 4 - name.offsetTop}px`);
     set('--facts-y', `${photoEnd + 6 + name.offsetHeight - facts.offsetTop}px`);
+    start = hero.offsetTop - 8;
     measured = true;
     toggle();
     // 처음 상태는 바로 보여주고, 그 뒤의 변화부터 전환을 재생한다.
