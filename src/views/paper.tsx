@@ -80,30 +80,34 @@ export function Paper(props: {
   return (
     <>
       <section class="hero-player" data-hero>
-        <div class="shot">
-          <div class="frame">
-            <img src={`/photos/${p.photo_key}`} alt={`${p.name} 선수`} />
-            <span class="dday">{open ? dDay(t.closes_at) : '보관됨'}</span>
+        <div class="pin">
+          <div class="shot">
+            <div class="frame">
+              <img src={`/photos/${p.photo_key}`} alt={`${p.name} 선수`} />
+              <span class="dday">{open ? dDay(t.closes_at) : '보관됨'}</span>
+            </div>
           </div>
-        </div>
-        <div class="title">
-          <p class="bye">GOOD BYE, AND WELCOME</p>
-          <h1>{p.name}</h1>
-        </div>
-        {open ? (
-          <a class="cta" href={`/t/${t.id}?tab=write`} data-open-tab="write">
-            응원의 한마디 쓰기
-          </a>
-        ) : (
-          <a class="cta" href="#board" data-open-tab="paper">
-            롤링페이퍼 보기
-          </a>
-        )}
-        <div class="facts">
-          <Teams from={t.from_team} to={t.to_team} />
-          <p class="when">{transferDateText(t.transfer_date)}</p>
-          <p class="deal">{t.contract || t.type}</p>
-          <p class="period">{deadlineText(t.closes_at)}</p>
+          <div class="title">
+            <p class="bye">GOOD BYE, AND WELCOME</p>
+            <h1>{p.name}</h1>
+          </div>
+          {open ? (
+            <a class="cta" href={`/t/${t.id}?tab=write`} data-open-tab="write">
+              응원의 한마디 쓰기
+            </a>
+          ) : (
+            <a class="cta" href="#board" data-open-tab="paper">
+              롤링페이퍼 보기
+            </a>
+          )}
+          <div class="facts">
+            <div>
+              <Teams from={t.from_team} to={t.to_team} />
+              <p class="when">{transferDateText(t.transfer_date)}</p>
+              <p class="deal">{t.contract || t.type}</p>
+              <p class="period">{deadlineText(t.closes_at)}</p>
+            </div>
+          </div>
         </div>
       </section>
 
