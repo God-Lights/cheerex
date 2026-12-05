@@ -78,32 +78,38 @@ document.addEventListener('submit', async (event) => {
   }
 });
 
-// 선수 화면: 휴대폰에서는 스크롤하면 사진이 작아지며 이적 정보가 펼쳐진다. 스크립트가 없으면 모두 보인다.
+// 선수 화면: 휴대폰에서는 조금 내리면 사진이 작아지며 이적 정보가 펼쳐진다. 스크립트가 없으면 모두 보인다.
+// 손가락 스크롤 중에는 iPhone 이 스크립트 움직임을 드문드문 그려서, 스크롤을 따라가지 않고 CSS 전환을 한 번 재생한다.
 const hero = document.querySelector('[data-hero]');
 if (hero) {
   const board = document.getElementById('board');
   const pin = hero.querySelector('.pin');
   const frame = hero.querySelector('.frame');
   const image = frame.querySelector('img');
-  const bye = hero.querySelector('.bye');
   const name = hero.querySelector('h1');
-  const cta = hero.querySelector('.cta');
   const facts = hero.querySelector('.facts');
   const narrow = matchMedia('(max-width: 719px)');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  let size = null;
-  let queued = false;
+  let measured = false;
 
-  // 크기는 여기서만 잰다. 스크롤 중에는 배치를 건드리지 않고 transform 과 opacity 만 바꿔야 휴대폰에서 끊기지 않는다.
+  // 머리글이 거의 올라가 화면이 고정되기 직전에 펼친다. 더 일찍 펼치면 마감일 줄이 하단 메뉴에 걸린다.
+  const toggle = () => hero.classList.toggle('compact', measured && scrollY > hero.offsetTop - 8);
+
+  const stop = () => {
+    measured = false;
+    hero.classList.remove('animate', 'compact', 'ready');
+    frame.style.removeProperty('width');
+  };
+
+  // 펼친 모습의 위치는 처음, 화면 크기 변경, 사진 로드 때 계산해 CSS 변수로 넘긴다.
+  // offset 값은 transform 의 영향을 받지 않아서, 펼친 상태에서 다시 재도 전환이 끊기지 않는다.
   const measure = () => {
-    size = null;
-    for (const element of [frame, bye, name, cta, facts]) element.removeAttribute('style');
-    hero.classList.toggle('animate', narrow.matches && !still.matches);
-    if (!hero.classList.contains('animate')) return;
+    if (!narrow.matches || still.matches) return stop();
+    hero.classList.add('animate');
     const factsHeight = facts.offsetHeight;
-    // 다 내렸을 때 사진에 남는 높이. 너무 낮은 화면(가로 모드 등)에서는 움직이지 않는다.
+    // 펼쳤을 때 사진에 남는 높이. 너무 낮은 화면(가로 모드 등)에서는 움직이지 않는다.
     const space = pin.offsetHeight - factsHeight - name.offsetHeight - 14;
-    if (space < 170) return hero.classList.remove('animate');
+    if (space < 170) return stop();
     if (!image.naturalWidth) return;
     const widthFor = (height) => (height * image.naturalWidth) / image.naturalHeight;
     // 낮은 화면이나 세로로 긴 사진은 처음부터 줄여서, 사진 아래 이름과 응원 버튼(70px 이상)이 첫 화면에 보이게 한다.
@@ -112,44 +118,22 @@ if (hero) {
     frame.style.width = `${start}px`;
     const scale = Math.min(start, widthFor(space)) / start;
     const photoEnd = frame.offsetHeight * scale;
-    size = {
-      room: hero.offsetHeight - pin.offsetHeight,
-      scale,
-      shrink: frame.offsetHeight - photoEnd,
-      nameX: pin.clientWidth / 2 - (name.offsetLeft + name.offsetWidth / 2),
-      nameY: photoEnd + 4 - name.offsetTop,
-      factsY: photoEnd + 6 + name.offsetHeight - facts.offsetTop,
-    };
+    const set = (key, value) => hero.style.setProperty(key, value);
+    set('--scale', scale);
+    set('--up', `${photoEnd - frame.offsetHeight}px`);
+    set('--name-x', `${pin.clientWidth / 2 - (name.offsetLeft + name.offsetWidth / 2)}px`);
+    set('--name-y', `${photoEnd + 4 - name.offsetTop}px`);
+    set('--facts-y', `${photoEnd + 6 + name.offsetHeight - facts.offsetTop}px`);
+    measured = true;
+    toggle();
+    // 처음 상태는 바로 보여주고, 그 뒤의 변화부터 전환을 재생한다.
+    requestAnimationFrame(() => requestAnimationFrame(() => measured && hero.classList.add('ready')));
   };
 
-  const draw = () => {
-    queued = false;
-    if (!size) return;
-    const p = Math.min(1, Math.max(0, scrollY / size.room));
-    const fade = Math.max(0, 1 - p * 5);
-    const up = `translate3d(0, ${-size.shrink * p}px, 0)`;
-    frame.style.transform = `scale(${1 - (1 - size.scale) * p})`;
-    bye.style.transform = up;
-    bye.style.opacity = fade;
-    cta.style.transform = up;
-    cta.style.opacity = fade;
-    cta.style.visibility = fade ? 'visible' : 'hidden';
-    name.style.transform = `translate3d(${size.nameX * p}px, ${size.nameY * p}px, 0)`;
-    facts.style.transform = `translate3d(0, ${size.factsY * p}px, 0)`;
-    facts.style.opacity = Math.min(1, Math.max(0, p * 1.6 - 0.3));
-  };
-  const later = () => {
-    if (!queued) requestAnimationFrame(draw);
-    queued = true;
-  };
-  const reset = () => {
-    measure();
-    draw();
-  };
-  addEventListener('scroll', later, { passive: true });
-  addEventListener('resize', reset);
-  image.addEventListener('load', reset);
-  reset();
+  addEventListener('scroll', toggle, { passive: true });
+  addEventListener('resize', measure);
+  image.addEventListener('load', measure);
+  measure();
   hero.querySelector('[data-open-tab]').addEventListener('click', (event) => {
     event.preventDefault();
     const tab = document.getElementById(`tab-${event.currentTarget.dataset.openTab}`);
