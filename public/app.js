@@ -86,6 +86,7 @@ if (hero) {
   const frame = hero.querySelector('.frame');
   const image = frame.querySelector('img');
   const name = hero.querySelector('h1');
+  const bye = hero.querySelector('.bye');
   const facts = hero.querySelector('.facts > div');
   const narrow = matchMedia('(max-width: 719px)');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -111,8 +112,12 @@ if (hero) {
     if (!image.naturalWidth) return;
     // 사진은 자르지 않고 너비만 줄여서 높이가 따라 줄게 한다.
     const full = hero.clientWidth;
-    const end = Math.min(full, (space * image.naturalWidth) / image.naturalHeight);
-    frame.style.setProperty('--w', `${(full - (full - end) * p).toFixed(1)}px`);
+    const widthFor = (height) => (height * image.naturalWidth) / image.naturalHeight;
+    // 낮은 화면이나 세로로 긴 사진은 처음부터 줄여서, 사진 아래 이름과 응원 버튼(70px 이상)이 첫 화면에 보이게 한다.
+    const titleRow = Math.max(70, name.offsetHeight + bye.scrollHeight + 6);
+    const start = Math.min(full, widthFor(pin.offsetHeight - hero.offsetTop - titleRow));
+    const end = Math.min(start, widthFor(space));
+    frame.style.setProperty('--w', `${(start - (start - end) * p).toFixed(1)}px`);
   };
   const later = () => {
     if (!queued) requestAnimationFrame(draw);
