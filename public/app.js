@@ -78,27 +78,10 @@ document.addEventListener('submit', async (event) => {
   }
 });
 
-// 선수 화면: 스크롤하면 인사말이 접히고 이적 정보가 펼쳐진다. 스크립트가 없으면 모두 보인다.
+// 선수 화면
 const hero = document.querySelector('[data-hero]');
 if (hero) {
   const board = document.getElementById('board');
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    hero.classList.add('animate');
-    let queued = false;
-    const draw = () => {
-      queued = false;
-      const room = hero.offsetHeight - hero.firstElementChild.offsetHeight;
-      const p = room > 0 ? Math.min(1, Math.max(0, scrollY / room)) : 1;
-      hero.style.setProperty('--p', p.toFixed(3));
-    };
-    const later = () => {
-      if (!queued) requestAnimationFrame(draw);
-      queued = true;
-    };
-    addEventListener('scroll', later, { passive: true });
-    addEventListener('resize', later);
-    draw();
-  }
   hero.querySelector('[data-open-tab]').addEventListener('click', (event) => {
     event.preventDefault();
     const tab = document.getElementById(`tab-${event.currentTarget.dataset.openTab}`);
