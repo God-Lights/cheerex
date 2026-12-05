@@ -249,7 +249,7 @@ code { font-size: .85rem; user-select: all; }
   .wall { padding: 8px 24px 16px; }
   .paper { columns: 3 240px; }
   .matchup .paper.top-notes { columns: 1; }
-  .hero-player, #board { max-width: 480px; margin-inline: auto; }
+  .hero-player, #board { max-width: 640px; margin-inline: auto; }
   .matchup .tabs, .matchup .wall { margin-inline: 0; }
   .matchup .tabs { border-radius: 12px; }
   .stack, .write, .search, .notice.center { max-width: 560px; }
